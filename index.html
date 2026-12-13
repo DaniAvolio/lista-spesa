@@ -1144,7 +1144,8 @@ function menuLista(l) {
 
 // Dettaglio di un prodotto: nome, quantità, nota, reparto.
 function apriVoce(l, v, daRicerca = false) {
-  dopoFoglio = daRicerca ? () => { if (ui.cerca) el.campo.focus(); } : null;
+  const conTastiera = daRicerca && tastieraAperta();
+  dopoFoglio = conTastiera ? () => { if (ui.cerca) el.campo.focus(); } : null;
   const nome = h('input', {
     class: 'campo', value: v.testo, maxlength: '80', 'aria-label': 'Nome del prodotto', enterkeyhint: 'done',
     oninput: () => { const t = pulisci(nome.value); if (t) { v.testo = t; salva(); } },
@@ -1340,7 +1341,7 @@ el.condividi.addEventListener('click', () => condividi(trovaLista(ui.listaId)));
 el.menu.addEventListener('click', () => menuLista(trovaLista(ui.listaId)));
 // "Fine" esce dalla ricerca anche da dentro un reparto (due passi indietro).
 el.fine.addEventListener('click', () => {
-  if (aggiungiScritto()) { el.campo.focus(); return; }
+  if (aggiungiScritto()) return;
   if (ui.filtroCat && history.state?.sopraRicerca) history.go(-2);
   else if (ui.filtroCat) { history.replaceState(null, '', '#/l/' + ui.listaId); route(); }
   else indietro('#/l/' + ui.listaId);
@@ -1380,10 +1381,19 @@ el.campo.addEventListener('keydown', (e) => {
   aggiungiScritto();
 });
 
-// Toccare un risultato non deve chiudere la tastiera mentre stai cercando.
+// La tastiera è aperta? (Chrome/Android lo dice direttamente; altrove si guarda lo spazio visibile.)
+function tastieraAperta() {
+  if (navigator.virtualKeyboard) return navigator.virtualKeyboard.boundingRect.height > 0;
+  const v = window.visualViewport;
+  return !!v && v.height < innerHeight - 120;
+}
+// Mentre scrivi, toccare un risultato non deve chiudere la tastiera.
+// Se invece la tastiera è chiusa (stai sfogliando), il tocco non deve riaprirla.
 for (const zona of [el.contenuto, el.modulo, el.toast]) {
   zona.addEventListener('pointerdown', (e) => {
-    if (ui.cerca && e.target.closest('button') && document.activeElement === el.campo) e.preventDefault();
+    if (!ui.cerca || !e.target.closest('button') || document.activeElement !== el.campo) return;
+    if (tastieraAperta()) e.preventDefault();
+    else el.campo.blur();
   });
 }
 
