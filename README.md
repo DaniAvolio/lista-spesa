@@ -2,6 +2,7 @@
 
 Lista della spesa senza pubblicità e senza account. Solo file statici: niente build, niente server.
 
+- Più liste (es. Spesa, Farmacia, Brico): tocca il nome in alto per cambiarla, crearne una nuova, rinominarla o eliminarla (si può annullare). I suggerimenti sono in comune tra tutte le liste.
 - Tocca un prodotto per metterlo nel carrello, toccalo di nuovo per toglierlo.
 - I prodotti che aggiungi vengono ricordati: li ritrovi sotto "Compri spesso" (i più frequenti per primi) e come suggerimenti mentre scrivi. La ✕ su un suggerimento lo dimentica.
 - "Rimuovi" toglie quelli nel carrello; il cestino svuota la lista. Entrambi si possono annullare.

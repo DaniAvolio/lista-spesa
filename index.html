@@ -38,8 +38,32 @@
     display: flex; align-items: center; gap: 4px;
     padding: calc(10px + env(safe-area-inset-top)) 8px 6px 18px;
   }
-  h1 { flex: 1; margin: 0; font-size: 1.6rem; letter-spacing: -0.01em; }
-  #conta { margin-left: 8px; font-size: 1rem; font-weight: 500; color: var(--tenue); }
+  h1 { flex: 1; min-width: 0; margin: 0 0 0 -8px; font-size: 1.6rem; letter-spacing: -0.01em; }
+  .titolo {
+    display: flex; align-items: center; gap: 4px; max-width: 100%;
+    border: 0; border-radius: 12px; background: none; padding: 4px 8px; font-weight: inherit;
+  }
+  .titolo:active { background: var(--linea); }
+  #nomeLista { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .titolo svg { flex: none; width: 20px; height: 20px; color: var(--tenue); }
+  #conta { margin-left: 4px; font-size: 1rem; font-weight: 500; color: var(--tenue); }
+  #conta:empty { display: none; }
+
+  #liste {
+    border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 600px;
+    border-radius: 18px 18px 0 0; background: var(--fondo); color: var(--testo);
+  }
+  #liste::backdrop { background: rgb(0 0 0 / 0.4); }
+  .sheet {
+    display: flex; flex-direction: column; gap: 12px; max-height: 85vh; overflow-y: auto;
+    padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+  }
+  .sheet-testa { display: flex; align-items: center; padding-left: 6px; }
+  .sheet-testa h2 { flex: 1; margin: 0; font-size: 1.15rem; }
+  .numero { flex: none; color: var(--tenue); font-size: 0.95rem; }
+  .attiva .voce span:first-child { font-weight: 700; color: var(--verde); }
+  #elencoListe .voce { padding-right: 10px; }
+  #elencoListe .voce span:first-child { flex: 1; }
   .icona-btn {
     width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent;
     display: grid; place-items: center; flex: none;
@@ -135,7 +159,12 @@
 </head>
 <body>
 <header>
-  <h1>Spesa<span id="conta"></span></h1>
+  <h1>
+    <button class="titolo" id="titolo" type="button" aria-haspopup="dialog" title="Cambia lista">
+      <span id="nomeLista">Spesa</span><span id="conta"></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  </h1>
   <button class="icona-btn" id="condividi" type="button" aria-label="Condividi la lista" title="Condividi">
     <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
   </button>
@@ -159,6 +188,25 @@
   </form>
 </div>
 
+<dialog id="liste" aria-labelledby="titoloListe">
+  <div class="sheet">
+    <div class="sheet-testa">
+      <h2 id="titoloListe">Le tue liste</h2>
+      <button class="icona-btn" id="chiudiListe" type="button" aria-label="Chiudi">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <ul id="elencoListe"></ul>
+    <form id="moduloLista" autocomplete="off">
+      <input id="campoLista" type="text" enterkeyhint="done" maxlength="40"
+             placeholder="Nuova lista (es. Farmacia)…" aria-label="Nome della nuova lista">
+      <button class="aggiungi" type="submit" aria-label="Crea lista">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </form>
+  </div>
+</dialog>
+
 <script>
 'use strict';
 const CHIAVE = 'lista-spesa-v1';
@@ -166,21 +214,38 @@ const $ = (id) => document.getElementById(id);
 const el = {
   lista: $('lista'), conta: $('conta'), campo: $('campo'), modulo: $('modulo'),
   sugg: $('suggerimenti'), titoloSugg: $('titoloSugg'), toast: $('toast'),
-  condividi: $('condividi'), svuota: $('svuota'),
+  condividi: $('condividi'), svuota: $('svuota'), titolo: $('titolo'), nomeLista: $('nomeLista'),
+  liste: $('liste'), elencoListe: $('elencoListe'), moduloLista: $('moduloLista'),
+  campoLista: $('campoLista'), chiudiListe: $('chiudiListe'),
 };
 
-let stato = carica();
+const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const nuovaLista = (nome, voci = []) => ({ id: nuovoId(), nome, voci });
 
+// Stato: { liste: [{ id, nome, voci }], attiva: id, storico }.
+// Lo storico ("Compri spesso") è in comune tra tutte le liste.
 function carica() {
   try {
     const s = JSON.parse(localStorage.getItem(CHIAVE));
-    if (s && Array.isArray(s.voci)) return { voci: s.voci, storico: s.storico || {} };
+    if (s && Array.isArray(s.liste) && s.liste.length) {
+      const attiva = s.liste.some((l) => l.id === s.attiva) ? s.attiva : s.liste[0].id;
+      return { liste: s.liste, attiva, storico: s.storico || {} };
+    }
+    if (s && Array.isArray(s.voci)) {
+      // Formato della prima versione: una sola lista.
+      const l = nuovaLista('Spesa', s.voci);
+      return { liste: [l], attiva: l.id, storico: s.storico || {} };
+    }
   } catch {}
-  return { voci: [], storico: {} };
+  const l = nuovaLista('Spesa');
+  return { liste: [l], attiva: l.id, storico: {} };
 }
 function salva() {
   localStorage.setItem(CHIAVE, JSON.stringify(stato));
 }
+
+let stato = carica();
+const lista = () => stato.liste.find((l) => l.id === stato.attiva) || stato.liste[0];
 
 const norma = (t) => t.trim().toLocaleLowerCase('it').normalize('NFD')
   .replace(/\p{Diacritic}/gu, '').replace(/\s+/g, ' ');
@@ -188,18 +253,17 @@ const pulisci = (t) => {
   const s = t.trim().replace(/\s+/g, ' ');
   return s.charAt(0).toLocaleUpperCase('it') + s.slice(1);
 };
-const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 function aggiungi(testo) {
   testo = pulisci(testo);
   if (!testo) return;
   const n = norma(testo);
-  let voce = stato.voci.find((v) => norma(v.testo) === n);
+  let voce = lista().voci.find((v) => norma(v.testo) === n);
   if (voce) {
     voce.preso = false;
   } else {
     voce = { id: nuovoId(), testo, preso: false };
-    stato.voci.unshift(voce);
+    lista().voci.unshift(voce);
   }
   const prima = stato.storico[n];
   stato.storico[n] = { testo, conta: (prima?.conta || 0) + 1, ultimo: Date.now() };
@@ -208,7 +272,7 @@ function aggiungi(testo) {
 }
 
 function inverti(id) {
-  const v = stato.voci.find((x) => x.id === id);
+  const v = lista().voci.find((x) => x.id === id);
   if (!v) return;
   v.preso = !v.preso;
   v.presoIl = Date.now();
@@ -273,7 +337,7 @@ function rigaVoce(v, daEvidenziare) {
   togli.innerHTML = ICONA_X;
   togli.addEventListener('click', () =>
     conAnnulla(`"${v.testo}" tolto`, () => {
-      stato.voci = stato.voci.filter((x) => x.id !== v.id);
+      lista().voci = lista().voci.filter((x) => x.id !== v.id);
     }));
 
   li.append(voce, togli);
@@ -281,17 +345,18 @@ function rigaVoce(v, daEvidenziare) {
 }
 
 function disegna(daEvidenziare) {
-  const daPrendere = stato.voci.filter((v) => !v.preso);
-  const presi = stato.voci.filter((v) => v.preso)
+  const daPrendere = lista().voci.filter((v) => !v.preso);
+  const presi = lista().voci.filter((v) => v.preso)
     .sort((a, b) => (b.presoIl || 0) - (a.presoIl || 0));
 
   el.conta.textContent = daPrendere.length ? String(daPrendere.length) : '';
-  document.title = daPrendere.length ? `Spesa (${daPrendere.length})` : 'Spesa';
-  el.svuota.disabled = stato.voci.length === 0;
+  el.nomeLista.textContent = lista().nome;
+  document.title = daPrendere.length ? `${lista().nome} (${daPrendere.length})` : lista().nome;
+  el.svuota.disabled = lista().voci.length === 0;
   el.condividi.disabled = daPrendere.length === 0;
 
   const parti = [];
-  if (stato.voci.length === 0) {
+  if (lista().voci.length === 0) {
     const vuota = document.createElement('div');
     vuota.className = 'vuota';
     vuota.innerHTML = '<strong>La lista è vuota</strong>Scrivi qui sotto cosa ti serve.';
@@ -318,7 +383,7 @@ function disegna(daEvidenziare) {
     b.textContent = 'Rimuovi';
     b.addEventListener('click', () =>
       conAnnulla(presi.length === 1 ? '1 prodotto rimosso' : `${presi.length} prodotti rimossi`,
-        () => { stato.voci = stato.voci.filter((v) => !v.preso); }));
+        () => { lista().voci = lista().voci.filter((v) => !v.preso); }));
     testa.append(t, b);
     const ul = document.createElement('ul');
     presi.forEach((v) => ul.append(rigaVoce(v, daEvidenziare)));
@@ -332,7 +397,7 @@ function disegna(daEvidenziare) {
 // Suggerimenti: i prodotti già comprati, i più frequenti per primi;
 // mentre scrivi, quelli che corrispondono.
 function disegnaSuggerimenti() {
-  const inLista = new Set(stato.voci.map((v) => norma(v.testo)));
+  const inLista = new Set(lista().voci.map((v) => norma(v.testo)));
   const q = norma(el.campo.value);
   let voci = Object.entries(stato.storico).filter(([n]) => !inLista.has(n));
 
@@ -388,11 +453,11 @@ for (const zona of [el.sugg, el.modulo]) {
 }
 
 el.svuota.addEventListener('click', () =>
-  conAnnulla('Lista svuotata', () => { stato.voci = []; }));
+  conAnnulla('Lista svuotata', () => { lista().voci = []; }));
 
 el.condividi.addEventListener('click', async () => {
-  const righe = stato.voci.filter((v) => !v.preso).map((v) => '• ' + v.testo);
-  const testo = 'Lista della spesa:\n' + righe.join('\n');
+  const righe = lista().voci.filter((v) => !v.preso).map((v) => '• ' + v.testo);
+  const testo = lista().nome + ':\n' + righe.join('\n');
   try {
     if (navigator.share) {
       await navigator.share({ text: testo });
@@ -405,9 +470,95 @@ el.condividi.addEventListener('click', async () => {
   }
 });
 
-// Un'altra scheda aperta ha cambiato la lista.
+// --- Più liste ---------------------------------------------------------------
+const ICONA_MATITA = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>';
+const ICONA_CESTINO = '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
+
+function iconaBtn(svg, etichetta, azione) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'icona-btn togli';
+  b.setAttribute('aria-label', etichetta);
+  b.title = etichetta;
+  b.innerHTML = svg;
+  b.addEventListener('click', azione);
+  return b;
+}
+
+function scegliLista(id) {
+  stato.attiva = id;
+  salva();
+  el.liste.close();
+  el.campo.value = '';
+  disegna();
+}
+
+function disegnaListe() {
+  el.elencoListe.replaceChildren(...stato.liste.map((l) => {
+    const li = document.createElement('li');
+    if (l.id === stato.attiva) li.className = 'attiva';
+
+    const voce = document.createElement('button');
+    voce.type = 'button';
+    voce.className = 'voce';
+    if (l.id === stato.attiva) voce.setAttribute('aria-current', 'true');
+    const nome = document.createElement('span');
+    nome.textContent = l.nome;
+    const numero = document.createElement('span');
+    numero.className = 'numero';
+    const n = l.voci.filter((v) => !v.preso).length;
+    numero.textContent = n ? String(n) : '';
+    voce.append(nome, numero);
+    voce.addEventListener('click', () => scegliLista(l.id));
+
+    const rinomina = iconaBtn(ICONA_MATITA, 'Rinomina ' + l.nome, () => {
+      const nuovo = pulisci(prompt('Nuovo nome della lista', l.nome) || '');
+      if (!nuovo) return;
+      l.nome = nuovo.slice(0, 40);
+      salva();
+      disegnaListe();
+      disegna();
+    });
+
+    const elimina = iconaBtn(ICONA_CESTINO, 'Elimina ' + l.nome, () => {
+      el.liste.close();
+      conAnnulla(`Lista "${l.nome}" eliminata`, () => {
+        stato.liste = stato.liste.filter((x) => x.id !== l.id);
+        if (stato.attiva === l.id) stato.attiva = stato.liste[0].id;
+      });
+    });
+    elimina.disabled = stato.liste.length === 1;
+
+    li.append(voce, rinomina, elimina);
+    return li;
+  }));
+}
+
+el.titolo.addEventListener('click', () => {
+  disegnaListe();
+  el.liste.showModal();
+});
+el.chiudiListe.addEventListener('click', () => el.liste.close());
+// Tocco fuori dal pannello: chiude.
+el.liste.addEventListener('click', (e) => { if (e.target === el.liste) el.liste.close(); });
+
+el.moduloLista.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const nome = pulisci(el.campoLista.value);
+  el.campoLista.value = '';
+  if (!nome) return;
+  const esistente = stato.liste.find((l) => norma(l.nome) === norma(nome));
+  const l = esistente || nuovaLista(nome);
+  if (!esistente) stato.liste.push(l);
+  scegliLista(l.id);
+});
+
+// Un'altra scheda aperta ha cambiato i dati.
 window.addEventListener('storage', (e) => {
-  if (e.key === CHIAVE) { stato = carica(); disegna(); }
+  if (e.key !== CHIAVE) return;
+  stato = carica();
+  disegna();
+  if (el.liste.open) disegnaListe();
 });
 
 disegna();
