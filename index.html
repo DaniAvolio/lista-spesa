@@ -136,6 +136,12 @@
   .in-lista .sotto { color: var(--verde); font-weight: 600; }
   .nuovo .nome { font-weight: 600; }
   .scorre { position: relative; overflow: hidden; }
+  .spunta-btn {
+    flex: none; align-self: stretch; width: 56px; border: 0; background: none; padding: 0 0 0 4px;
+    display: grid; place-items: center;
+  }
+  .spunta-btn:active .spunta { border-color: var(--verde); background: var(--verde-chiaro); }
+  .scorre .riga-main { padding-left: 0; }
   .scorre .fronte {
     position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; align-items: center;
     background: var(--carta); touch-action: pan-y;
@@ -799,15 +805,17 @@ function disegnaVoci(l) {
 
 function rigaVoce(l, v) {
   const sotto = [v.qta > 1 ? `× ${v.qta}` : '', v.nota].filter(Boolean).join(' · ');
+  // Solo il cerchio spunta; il resto della riga apre il dettaglio.
   const fronte = h('div', { class: 'fronte' },
     h('button', {
-      type: 'button', class: 'riga-main', role: 'checkbox', 'aria-checked': String(!!v.preso),
-      onclick: () => inverti(l, v),
+      type: 'button', class: 'spunta-btn', role: 'checkbox', 'aria-checked': String(!!v.preso),
+      'aria-label': (v.preso ? 'Rimetti da prendere ' : 'Preso ') + v.testo, onclick: () => inverti(l, v),
+    }, h('i', { class: 'spunta' })),
+    h('button', {
+      type: 'button', class: 'riga-main', 'aria-label': 'Dettagli di ' + v.testo, onclick: () => apriVoce(l, v),
     },
-    h('i', { class: 'spunta' }),
     h('span', { class: 'emoji', 'aria-hidden': 'true' }, iconaDi(v)),
-    h('span', { class: 'testi' }, h('span', { class: 'nome' }, v.testo), sotto && h('span', { class: 'sotto' }, sotto))),
-    btnIcona('puntini', 'Modifica ' + v.testo, () => apriVoce(l, v), 'tenue'));
+    h('span', { class: 'testi' }, h('span', { class: 'nome' }, v.testo), sotto && h('span', { class: 'sotto' }, sotto))));
   const li = h('li', { class: 'riga scorre' + (v.preso ? ' presa' : '') },
     h('div', { class: 'via', 'aria-hidden': 'true', html: I.cestino }), fronte);
   scorriPerTogliere(li, fronte, () => togli(l, v));
