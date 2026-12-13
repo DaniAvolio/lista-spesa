@@ -182,7 +182,13 @@
     border-radius: 12px; border: 1px solid var(--linea); background: var(--fondo); color: inherit;
   }
   .campo:focus { outline: 2px solid var(--verde); outline-offset: -1px; }
-  #campo { padding-left: 40px; }
+  #campo { padding-left: 40px; padding-right: 40px; }
+  #campo::-webkit-search-cancel-button { display: none; }
+  .cerca-box .svuota-campo {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px;
+    border: 0; border-radius: 50%; background: none; color: var(--tenue); display: grid; place-items: center;
+  }
+  .cerca-box .svuota-campo svg { position: static; transform: none; width: 18px; height: 18px; color: inherit; }
   .btn {
     border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 650; background: var(--linea);
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -296,6 +302,9 @@
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input class="campo" id="campo" type="search" enterkeyhint="done" maxlength="80"
                placeholder="Cerca o aggiungi un prodotto…" aria-label="Cerca o aggiungi un prodotto">
+        <button class="svuota-campo" id="svuotaCampo" type="button" aria-label="Cancella la ricerca" hidden>
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
       </div>
       <button class="btn primario" id="fine" type="button" hidden>Fine</button>
     </form>
@@ -339,7 +348,7 @@ const el = {
   home: $('home'), tema: $('tema'), elencoListe: $('elencoListe'), nuovaLista: $('nuovaLista'),
   vistaLista: $('vistaLista'), indietro: $('indietro'), titolo: $('titolo'), nomeLista: $('nomeLista'),
   conta: $('conta'), condividi: $('condividi'), menu: $('menu'), contenuto: $('contenuto'),
-  modulo: $('modulo'), campo: $('campo'), fine: $('fine'), toast: $('toast'),
+  modulo: $('modulo'), campo: $('campo'), fine: $('fine'), svuotaCampo: $('svuotaCampo'), toast: $('toast'),
   dialogo: $('dialogo'), dForm: $('dialogoForm'), dTitolo: $('dialogoTitolo'), dTesto: $('dialogoTesto'),
   dCampo: $('dialogoCampo'), dAnnulla: $('dialogoAnnulla'), dOk: $('dialogoOk'),
   foglio: $('foglio'), foglioTitolo: $('foglioTitolo'), foglioCorpo: $('foglioCorpo'),
@@ -657,6 +666,9 @@ function disegna() {
   document.title = daPrendere ? `${l.nome} (${daPrendere})` : l.nome;
   el.condividi.disabled = daPrendere === 0;
   el.fine.hidden = !ui.cerca;
+  const scritto = !!pulisci(el.campo.value);
+  el.fine.innerHTML = scritto ? `${I.piu}Aggiungi` : 'Fine';
+  el.svuotaCampo.hidden = !el.campo.value;
   if (ui.cerca) disegnaRisultati(l);
   else disegnaVoci(l);
 }
@@ -803,6 +815,13 @@ function dopoScelta() {
   ui.query = '';
   el.campo.value = '';
 }
+// Dopo aver toccato un risultato la ricerca resta (si vede il − 1 +), ma senza "2x", "500 g"...
+function tieniNome(scritto) {
+  if (scritto.qta > 1 || scritto.nota) {
+    ui.query = scritto.nome;
+    el.campo.value = scritto.nome;
+  }
+}
 
 function rigaRisultato(l, c, inLista) {
   const v = inLista.get(c.n);
@@ -813,7 +832,7 @@ function rigaRisultato(l, c, inLista) {
       type: 'button', class: 'riga-main', 'aria-label': 'Aggiungi ' + c.testo,
       onclick: () => {
         const extra = analizza(ui.query);
-        dopoScelta();
+        tieniNome(extra);
         aggiungi(l, c.testo, c, extra);
       },
     },
@@ -839,7 +858,7 @@ function rigaInLista(l, v, c) {
     },
     h('span', { class: 'emoji', 'aria-hidden': 'true' }, iconaDi(c)),
     h('span', { class: 'testi' }, h('span', { class: 'nome' }, v.testo),
-      h('span', { class: 'sotto' }, ['Nella lista', v.nota].filter(Boolean).join(' · ')))),
+      h('span', { class: 'sotto' }, ['Nella lista', v.nota || 'tocca per una nota'].join(' · ')))),
     h('div', { class: 'passo' },
       btnIcona(v.qta > 1 ? 'meno' : 'cestino', v.qta > 1 ? 'Diminuisci' : 'Togli ' + v.testo, () => qta(-1)),
       h('output', { 'aria-label': 'Quantità' }, String(v.qta)),
@@ -852,7 +871,7 @@ function rigaNuovo(l, testo) {
   return h('li', { class: 'riga nuovo' },
     h('button', {
       type: 'button', class: 'riga-main',
-      onclick: () => { const extra = analizza(ui.query); dopoScelta(); aggiungi(l, t, info, extra); },
+      onclick: () => { const extra = analizza(ui.query); tieniNome(extra); aggiungi(l, t, info, extra); },
     },
       h('span', { class: 'emoji', 'aria-hidden': 'true' }, iconaDi(info)),
       h('span', { class: 'testi' }, h('span', { class: 'nome' }, `Aggiungi "${t}"`),
@@ -1110,8 +1129,7 @@ el.condividi.addEventListener('click', () => condividi(trovaLista(ui.listaId)));
 el.menu.addEventListener('click', () => menuLista(trovaLista(ui.listaId)));
 // "Fine" esce dalla ricerca anche da dentro un reparto (due passi indietro).
 el.fine.addEventListener('click', () => {
-  // Se c'è ancora qualcosa di scritto, lo aggiunge prima di chiudere.
-  aggiungiScritto();
+  if (aggiungiScritto()) { el.campo.focus(); return; }
   if (ui.filtroCat && history.state?.sopraRicerca) history.go(-2);
   else if (ui.filtroCat) { history.replaceState(null, '', '#/l/' + ui.listaId); route(); }
   else indietro('#/l/' + ui.listaId);
@@ -1119,6 +1137,11 @@ el.fine.addEventListener('click', () => {
 
 el.campo.addEventListener('focus', () => {
   if (!ui.cerca) vai(`#/l/${ui.listaId}/aggiungi`);
+});
+el.svuotaCampo.addEventListener('click', () => {
+  dopoScelta();
+  disegna();
+  el.campo.focus();
 });
 el.campo.addEventListener('input', () => {
   ui.query = el.campo.value;
@@ -1213,7 +1236,16 @@ aggiornaViewport();
 
 navigator.storage?.persist?.();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js');
+  const avevaVersione = !!navigator.serviceWorker.controller;
+  let ricaricata = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!avevaVersione || ricaricata) return;
+    ricaricata = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    .then((reg) => reg.update())
+    .catch(() => {});
 }
 </script>
 </body>
