@@ -708,12 +708,6 @@ function disegnaRisultati(l) {
       elenco.length ? h('ul', { class: 'gruppo' }, elenco.map(riga))
         : h('div', { class: 'vuota' }, 'Nessun prodotto in questa categoria.'));
   } else {
-    const frequenti = candidati().filter((c) => c.conta > 0)
-      .sort((a, b) => (b.conta - a.conta) || (b.ultimo - a.ultimo)).slice(0, 12);
-    if (frequenti.length) {
-      parti.push(h('div', { class: 'sezione' }, h('span', {}, 'Compri spesso')),
-        h('ul', { class: 'gruppo' }, frequenti.map(riga)));
-    }
     parti.push(h('div', { class: 'sezione' }, h('span', {}, 'Sfoglia per reparto')),
       h('div', { class: 'griglia-cat' }, CATEGORIE.map(([id, nome, icona]) =>
         h('button', { type: 'button', class: 'cat', onclick: () => vai(`#/l/${l.id}/aggiungi/${id}`, { sopraRicerca: !!history.state?.app }) },

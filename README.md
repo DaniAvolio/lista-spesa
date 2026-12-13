@@ -4,7 +4,7 @@ Lista della spesa senza pubblicità e senza account. Solo file statici: niente b
 
 - **Home "Le mie liste"**: una card per lista con quanto manca e un'anteprima. Tocca per aprirla; ⋮ per rinominare, condividere, svuotare o eliminare.
 - **Dettaglio lista**: i prodotti sono raggruppati per reparto, nell'ordine del giro al supermercato. Tocca un prodotto per metterlo nel carrello; "⋯" per quantità, nota e reparto.
-- **Ricerca**: la barra in basso cerca in un catalogo di ~440 prodotti generici (in [catalogo.js](catalogo.js)) e in quelli che hai già usato. Se il prodotto non c'è, lo aggiungi con il nome che hai scritto e l'app prova a indovinare il reparto. A ricerca vuota trovi "Compri spesso" e i reparti da sfogliare.
+- **Ricerca**: la barra in basso cerca in un catalogo di ~440 prodotti generici (in [catalogo.js](catalogo.js)) e in quelli che hai già usato. Se il prodotto non c'è, lo aggiungi con il nome che hai scritto e l'app prova a indovinare il reparto. A ricerca vuota trovi i reparti da sfogliare. I prodotti che compri più spesso compaiono per primi nei risultati.
 - Il reparto che scegli per un prodotto viene ricordato per le volte successive.
 - **Conferme** prima di eliminare una lista, svuotarla o togliere i prodotti nel carrello; dopo, si può comunque annullare. Il singolo prodotto si toglie con "Annulla".
 - Il pulsante "condividi" manda la lista (WhatsApp ecc.).
