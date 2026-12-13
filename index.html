@@ -421,12 +421,20 @@ const plurale = (n, uno, tanti) => (n === 1 ? `1 ${uno}` : `${n} ${tanti}`);
 const CAT = new Map(CATEGORIE.map(([id, nome, icona]) => [id, { id, nome, icona }]));
 const catInfo = (id) => CAT.get(id) || CAT.get('altro');
 const PRODOTTI = [];
-for (const [cat, elenco] of Object.entries(CATALOGO)) {
-  for (const voce of (Array.isArray(elenco) ? elenco : elenco.split('|'))) {
-    const parti = voce.trim().split(' ');
-    const icona = /\p{Extended_Pictographic}/u.test(parti.at(-1)) ? parti.pop() : null;
-    const nome = parti.join(' ');
-    PRODOTTI.push({ nome, n: norma(nome), cat, icona });
+// Prima i prodotti generici, poi quelli di marca (MARCHE, se c'è).
+const FONTI = [[CATALOGO, false], [typeof MARCHE === 'object' ? MARCHE : {}, true]];
+const giaVisti = new Set();
+for (const [fonte, marca] of FONTI) {
+  for (const [cat, elenco] of Object.entries(fonte)) {
+    for (const voce of (Array.isArray(elenco) ? elenco : elenco.split('|'))) {
+      const parti = voce.trim().split(' ');
+      const icona = /\p{Extended_Pictographic}/u.test(parti.at(-1)) ? parti.pop() : null;
+      const nome = parti.join(' ');
+      const n = norma(nome);
+      if (giaVisti.has(n)) continue;
+      giaVisti.add(n);
+      PRODOTTI.push({ nome, n, cat, icona, marca });
+    }
   }
 }
 const PER_NOME = new Map(PRODOTTI.map((p) => [p.n, p]));
@@ -816,12 +824,14 @@ function scorriPerTogliere(li, fronte, togliVoce) {
 // --- Ricerca nel catalogo -----------------------------------------------------
 // Tutti i prodotti proponibili: catalogo + quelli che hai usato (con i tuoi nomi e categorie).
 function candidati() {
-  const m = new Map(PRODOTTI.map((p) => [p.n, { testo: p.nome, n: p.n, cat: p.cat, icona: p.icona, conta: 0, catalogo: true }]));
+  const m = new Map(PRODOTTI.map((p) => [p.n, {
+    testo: p.nome, n: p.n, cat: p.cat, icona: p.icona, conta: 0, catalogo: true, marca: p.marca,
+  }]));
   for (const [n, s] of Object.entries(stato.storico)) {
     const c = m.get(n);
     m.set(n, {
       testo: s.testo, n, cat: s.cat || c?.cat || infoProdotto(s.testo).cat, icona: s.icona ?? c?.icona ?? null,
-      conta: s.conta || 0, ultimo: s.ultimo || 0, catalogo: !!c,
+      conta: s.conta || 0, ultimo: s.ultimo || 0, catalogo: !!c, marca: !!c?.marca,
     });
   }
   return [...m.values()];
@@ -838,7 +848,8 @@ function cerca(q) {
   return candidati()
     .map((c) => ({ ...c, p: punteggio(c.n) }))
     .filter((c) => c.p >= 0)
-    .sort((a, b) => (a.p - b.p) || (b.conta - a.conta) || (a.n.length - b.n.length) || a.n.localeCompare(b.n))
+    .sort((a, b) => (a.p - b.p) || (b.conta - a.conta) || (a.marca - b.marca)
+      || (a.n.length - b.n.length) || a.n.localeCompare(b.n))
     .slice(0, 40);
 }
 
@@ -862,7 +873,8 @@ function disegnaRisultati(l) {
     parti.push(ul);
   } else if (ui.filtroCat) {
     const c = catInfo(ui.filtroCat);
-    const elenco = candidati().filter((x) => x.cat === c.id).sort((a, b) => a.n.localeCompare(b.n, 'it'));
+    const elenco = candidati().filter((x) => x.cat === c.id)
+      .sort((a, b) => (a.marca - b.marca) || a.n.localeCompare(b.n, 'it'));
     parti.push(
       h('div', { class: 'sezione' },
         h('button', { type: 'button', class: 'link', onclick: () => indietro(`#/l/${l.id}/aggiungi`) },

@@ -4,7 +4,7 @@ Lista della spesa senza pubblicità e senza account. Solo file statici: niente b
 
 - **Home "Le mie liste"**: una card per lista con quanto manca e un'anteprima. Tocca per aprirla; ⋮ per rinominare, condividere, svuotare o eliminare.
 - **Dettaglio lista**: i prodotti sono raggruppati per reparto, nell'ordine del giro al supermercato. Tocca un prodotto per metterlo nel carrello; "⋯" per quantità, nota e reparto; **trascinalo verso sinistra** per toglierlo (si può annullare).
-- **Ricerca**: la barra in basso cerca in un catalogo di ~1500 prodotti generici in 21 reparti (in [catalogo.js](catalogo.js)) e in quelli che hai già usato. Se il prodotto non c'è, lo aggiungi con il nome che hai scritto e l'app prova a indovinare il reparto. A ricerca vuota trovi i reparti da sfogliare. I prodotti che compri più spesso compaiono per primi nei risultati.
+- **Ricerca**: la barra in basso cerca in un catalogo di ~2200 prodotti in 21 reparti: generici più le marche principali dove contano (merendine, snack, bevande, detersivi, cura della persona…) (in [catalogo.js](catalogo.js)) e in quelli che hai già usato. Se il prodotto non c'è, lo aggiungi con il nome che hai scritto e l'app prova a indovinare il reparto. A ricerca vuota trovi i reparti da sfogliare. I prodotti che compri più spesso compaiono per primi nei risultati.
 - **Quantità e misura mentre aggiungi**: scrivi "2 latte", "latte x2", "mozzarella 500 g" o "acqua 6x 1,5 l" e tocca il prodotto. Toccare un risultato lo aggiunge e lo lascia lì con − quantità + (toccalo di nuovo per la nota). "Aggiungi" aggiunge esattamente il testo scritto; la ✕ svuota il campo; "Fine" (a campo vuoto) chiude la ricerca.
 - Il reparto che scegli per un prodotto viene ricordato per le volte successive.
 - **Conferme** prima di eliminare una lista, svuotarla o togliere i prodotti nel carrello; dopo, si può comunque annullare. Il singolo prodotto si toglie con "Annulla".
@@ -23,7 +23,7 @@ Serve HTTPS per installarla come app: tutte queste opzioni lo danno.
 - **GitHub Pages**: crea un repo, carica i file, Settings → Pages → branch `main`, cartella `/`.
 - **Cloudflare Pages**: crea un progetto "Direct upload" e carica la cartella.
 
-Il catalogo si modifica in `catalogo.js`: un elenco di prodotti per reparto, ognuno con un'emoji facoltativa in fondo (es. `'Mele 🍎'`). Non cambiare gli id dei reparti: le liste salvate li usano.
+Il catalogo si modifica in `catalogo.js` (`CATALOGO` per i generici, `MARCHE` per i prodotti di marca): un elenco di prodotti per reparto, ognuno con un'emoji facoltativa in fondo (es. `'Mele 🍎'`). Non cambiare gli id dei reparti: le liste salvate li usano.
 
 ## Installarla sul telefono
 
