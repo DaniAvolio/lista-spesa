@@ -1,9 +1,9 @@
 // Funziona offline: risponde dalla cache e intanto aggiorna i file in sottofondo
 // (le modifiche al sito arrivano alla riapertura successiva).
 // Cambia VERSIONE quando aggiungi o rinomini file.
-const VERSIONE = 'spesa-v2';
+const VERSIONE = 'spesa-v3';
 const FILE = [
-  './', './index.html', './manifest.webmanifest', './icona.svg',
+  './', './index.html', './catalogo.js', './manifest.webmanifest', './icona.svg',
   './icona-192.png', './icona-512.png', './apple-touch-icon.png',
 ];
 

@@ -2,12 +2,13 @@
 
 Lista della spesa senza pubblicità e senza account. Solo file statici: niente build, niente server.
 
-- Più liste (es. Spesa, Farmacia, Brico): tocca il nome in alto per cambiarla, crearne una nuova, rinominarla o eliminarla (si può annullare). I suggerimenti sono in comune tra tutte le liste.
-- Tocca un prodotto per metterlo nel carrello, toccalo di nuovo per toglierlo.
-- I prodotti che aggiungi vengono ricordati: li ritrovi sotto "Compri spesso" (i più frequenti per primi) e come suggerimenti mentre scrivi. La ✕ su un suggerimento lo dimentica.
-- "Rimuovi" toglie quelli nel carrello; il cestino svuota la lista. Entrambi si possono annullare.
+- **Home "Le mie liste"**: una card per lista con quanto manca e un'anteprima. Tocca per aprirla; ⋮ per rinominare, condividere, svuotare o eliminare.
+- **Dettaglio lista**: i prodotti sono raggruppati per reparto, nell'ordine del giro al supermercato. Tocca un prodotto per metterlo nel carrello; "⋯" per quantità, nota e reparto.
+- **Ricerca**: la barra in basso cerca in un catalogo di ~440 prodotti generici (in [catalogo.js](catalogo.js)) e in quelli che hai già usato. Se il prodotto non c'è, lo aggiungi con il nome che hai scritto e l'app prova a indovinare il reparto. A ricerca vuota trovi "Compri spesso" e i reparti da sfogliare.
+- Il reparto che scegli per un prodotto viene ricordato per le volte successive.
+- **Conferme** prima di eliminare una lista, svuotarla o togliere i prodotti nel carrello; dopo, si può comunque annullare. Il singolo prodotto si toglie con "Annulla".
 - Il pulsante "condividi" manda la lista (WhatsApp ecc.).
-- Funziona anche senza rete.
+- Funziona anche senza rete. Il tasto indietro del telefono funziona.
 
 I dati restano **sul telefono** (localStorage del browser): niente sincronizzazione tra dispositivi.
 Se cancelli i dati del browser/sito, la lista si perde.
@@ -19,6 +20,8 @@ Serve HTTPS per installarla come app: tutte queste opzioni lo danno.
 - **Netlify Drop**: vai su https://app.netlify.com/drop e trascina questa cartella.
 - **GitHub Pages**: crea un repo, carica i file, Settings → Pages → branch `main`, cartella `/`.
 - **Cloudflare Pages**: crea un progetto "Direct upload" e carica la cartella.
+
+Il catalogo si modifica in `catalogo.js`: un prodotto per voce, separati da `|`, con un'emoji facoltativa in fondo.
 
 ## Installarla sul telefono
 
