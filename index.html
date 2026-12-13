@@ -230,6 +230,15 @@
   #toast .toast-testo { flex: 1; min-width: 0; font-weight: 550; overflow-wrap: anywhere; }
   #toast button { border: 0; background: none; color: var(--verde); font-weight: 700; padding: 10px; border-radius: 10px; }
   #toast button:active { background: var(--fondo); }
+  #toast.mini {
+    width: auto; max-width: calc(100% - 48px); min-height: 0; gap: 8px;
+    padding: 4px 4px 4px 6px; border-radius: 999px; font-size: 0.92rem;
+    box-shadow: 0 4px 14px var(--ombra);
+  }
+  #toast.mini .toast-ico { width: 24px; height: 24px; }
+  #toast.mini .toast-ico svg { width: 14px; height: 14px; }
+  #toast.mini .toast-testo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  #toast.mini button { padding: 6px 12px; font-size: 0.88rem; border-radius: 999px; }
   #toast .chiudi-toast { display: grid; place-items: center; padding: 8px; color: var(--tenue); }
   #toast .chiudi-toast svg { width: 18px; height: 18px; }
   @keyframes entra { from { opacity: 0; translate: 0 14px; } }
@@ -567,7 +576,7 @@ function aggiungi(l, testo, info, extra = {}) {
       if (extra.nota) v.nota = extra.nota;
     }
     ricorda(v);
-  });
+  }, 'aggiunto');
 }
 
 function togli(l, v, conToast = true) {
@@ -598,13 +607,17 @@ function conAnnulla(messaggio, azione, tipo = 'ok') {
 
 let timerToast;
 // tipo: 'ok' (aggiunto/fatto), 'via' (tolto/eliminato), 'info', 'errore'.
-const ICONA_TOAST = { ok: 'check', via: 'cestino', info: 'info', errore: 'attenzione' };
+// 'aggiunto' è la versione piccola e breve, per non disturbare a ogni prodotto aggiunto.
+const ICONA_TOAST = { ok: 'check', aggiunto: 'check', via: 'cestino', info: 'info', errore: 'attenzione' };
+let durataToast = 3000;
 function mostraToast(messaggio, annulla, tipo = 'ok') {
   const b = annulla && h('button', { type: 'button', onclick: () => { annulla(); nascondiToast(); } }, 'Annulla');
-  const chiudi = h('button', {
+  const mini = tipo === 'aggiunto';
+  const chiudi = !mini && h('button', {
     type: 'button', class: 'chiudi-toast', 'aria-label': 'Chiudi avviso', html: I.x, onclick: nascondiToast,
   });
-  el.toast.className = tipo;
+  el.toast.className = tipo + (mini ? ' mini' : '');
+  durataToast = mini ? 1800 : 3000;
   el.toast.replaceChildren(
     h('span', { class: 'toast-ico', 'aria-hidden': 'true', html: I[ICONA_TOAST[tipo]] || I.check }),
     h('span', { class: 'toast-testo' }, messaggio), ...[b, chiudi].filter(Boolean));
@@ -618,7 +631,7 @@ function mostraToast(messaggio, annulla, tipo = 'ok') {
 }
 function avviaTimerToast() {
   clearTimeout(timerToast);
-  timerToast = setTimeout(nascondiToast, 3000);
+  timerToast = setTimeout(nascondiToast, durataToast);
 }
 function nascondiToast() {
   clearTimeout(timerToast);
