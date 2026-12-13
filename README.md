@@ -13,7 +13,13 @@ Lista della spesa senza pubblicità e senza account. Solo file statici: niente b
 - Funziona anche senza rete. Il tasto indietro del telefono funziona.
 
 I dati restano **sul telefono** (localStorage del browser): niente sincronizzazione tra dispositivi.
-Se cancelli i dati del browser/sito, la lista si perde.
+Se cancelli i dati del browser/sito, le liste si perdono: per questo c'è il **backup** (⋮ in alto nella home):
+
+- **Scarica backup**: salva un file `spesa-backup-AAAA-MM-GG.json` con tutte le liste e i reparti scelti.
+- **Invia backup…**: lo manda su Drive, WhatsApp, email… (se il telefono lo permette).
+- **Importa backup**: carica un file di backup; prima mostra cosa contiene e chiede conferma, poi si può annullare. Sostituisce le liste attuali.
+
+Serve anche per passare le liste su un altro telefono.
 
 ## Metterla online (gratis)
 

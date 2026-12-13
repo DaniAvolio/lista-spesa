@@ -285,6 +285,10 @@
   <header>
     <h1>Le mie liste</h1>
     <button class="icona-btn" id="tema" type="button" aria-label="Aspetto: chiaro o scuro" title="Aspetto"></button>
+    <button class="icona-btn" id="menuHome" type="button" aria-label="Backup" title="Backup">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+    </button>
+    <input type="file" id="fileBackup" accept=".json,application/json" hidden>
   </header>
   <main id="elencoListe"></main>
   <div class="barra">
@@ -362,7 +366,7 @@
 const CHIAVE = 'lista-spesa-v1';
 const $ = (id) => document.getElementById(id);
 const el = {
-  home: $('home'), tema: $('tema'), elencoListe: $('elencoListe'), nuovaLista: $('nuovaLista'),
+  home: $('home'), tema: $('tema'), menuHome: $('menuHome'), fileBackup: $('fileBackup'), elencoListe: $('elencoListe'), nuovaLista: $('nuovaLista'),
   vistaLista: $('vistaLista'), indietro: $('indietro'), titolo: $('titolo'), nomeLista: $('nomeLista'),
   conta: $('conta'), condividi: $('condividi'), menu: $('menu'), contenuto: $('contenuto'),
   modulo: $('modulo'), campo: $('campo'), fine: $('fine'), svuotaCampo: $('svuotaCampo'), toast: $('toast'),
@@ -379,6 +383,9 @@ const I = {
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   info: '<svg viewBox="0 0 24 24"><path d="M12 11v6M12 7.5v.01"/></svg>',
   attenzione: '<svg viewBox="0 0 24 24"><path d="M12 7v6M12 16.5v.01"/></svg>',
+  scarica: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  carica: '<svg viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>',
+  invia: '<svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5"/></svg>',
   sole: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   luna: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
   auto: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>',
@@ -467,18 +474,31 @@ const iconaDi = (x) => x.icona || catInfo(x.cat).icona;
 function carica() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(CHIAVE)); } catch {}
-  const storico = s?.storico && typeof s.storico === 'object' ? s.storico : {};
+  return normalizza(s) || { liste: [{ id: nuovoId(), nome: 'Spesa', voci: [] }], storico: {} };
+}
+// Mette in ordine dati salvati o importati (anche di versioni vecchie). null se non sono dati dell'app.
+function normalizza(s) {
+  if (!s || typeof s !== 'object') return null;
+  const storico = s.storico && typeof s.storico === 'object' && !Array.isArray(s.storico) ? s.storico : {};
   let liste;
-  if (Array.isArray(s?.liste)) liste = s.liste;
-  else if (Array.isArray(s?.voci)) liste = [{ id: nuovoId(), nome: 'Spesa', voci: s.voci }];
-  else liste = [{ id: nuovoId(), nome: 'Spesa', voci: [] }];
-  for (const l of liste) {
-    l.voci = (l.voci || []).map((v) => {
-      if (!v.cat) Object.assign(v, infoProdotto(v.testo, storico));
-      if (!v.qta) v.qta = 1;
-      return v;
-    });
-  }
+  if (Array.isArray(s.liste)) liste = s.liste;
+  else if (Array.isArray(s.voci)) liste = [{ id: nuovoId(), nome: 'Spesa', voci: s.voci }];
+  else return null;
+  liste = liste
+    .filter((l) => l && typeof l === 'object')
+    .map((l) => ({
+      ...l,
+      id: typeof l.id === 'string' && l.id ? l.id : nuovoId(),
+      nome: pulisci(String(l.nome || 'Lista')).slice(0, 40),
+      voci: (Array.isArray(l.voci) ? l.voci : [])
+        .filter((v) => v && typeof v.testo === 'string' && v.testo.trim())
+        .map((v) => {
+          v = { ...v, id: typeof v.id === 'string' && v.id ? v.id : nuovoId() };
+          if (!v.cat || !CAT.has(v.cat)) Object.assign(v, infoProdotto(v.testo, storico));
+          if (!(v.qta >= 1)) v.qta = 1;
+          return v;
+        }),
+    }));
   return { liste, storico };
 }
 function salva() {
@@ -1214,6 +1234,85 @@ function menuTema() {
       id === attuale && h('span', { class: 'segno', html: I.check }))))));
 }
 el.tema.addEventListener('click', menuTema);
+
+// --- Backup: esporta e importa ---------------------------------------------------
+const oggi = () => new Date().toISOString().slice(0, 10);
+function fileBackup() {
+  const dati = { app: 'lista-spesa', formato: 1, esportato: new Date().toISOString(), dati: stato };
+  return new File([JSON.stringify(dati, null, 2)], `spesa-backup-${oggi()}.json`, { type: 'application/json' });
+}
+const puoInviare = () => {
+  try { return !!navigator.canShare?.({ files: [fileBackup()] }); } catch { return false; }
+};
+
+function scaricaBackup() {
+  const file = fileBackup();
+  const url = URL.createObjectURL(file);
+  const a = h('a', { href: url, download: file.name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  mostraToast(`Backup salvato: ${file.name}`);
+}
+
+async function inviaBackup() {
+  try {
+    await navigator.share({ files: [fileBackup()], title: 'Backup liste della spesa' });
+  } catch (err) {
+    if (err?.name !== 'AbortError') mostraToast('Non sono riuscito a inviare il backup', null, 'errore');
+  }
+}
+
+async function importaBackup(file) {
+  let contenuto;
+  try {
+    contenuto = JSON.parse(await file.text());
+  } catch {
+    mostraToast('Il file non è un backup valido', null, 'errore');
+    return;
+  }
+  // Accetta sia il file di backup sia i dati "nudi".
+  const nuovo = normalizza(contenuto?.app === 'lista-spesa' ? contenuto.dati : contenuto);
+  if (!nuovo) {
+    mostraToast('Il file non è un backup di questa app', null, 'errore');
+    return;
+  }
+  const quando = contenuto.esportato
+    ? new Date(contenuto.esportato).toLocaleString('it-IT', { dateStyle: 'long', timeStyle: 'short' }) : null;
+  const prodotti = nuovo.liste.reduce((n, l) => n + l.voci.length, 0);
+  const si = await conferma({
+    titolo: 'Importare il backup?',
+    testo: `${quando ? `Backup del ${quando}: ` : ''}${plurale(nuovo.liste.length, 'lista', 'liste')}, `
+      + `${plurale(prodotti, 'prodotto', 'prodotti')}. `
+      + `Le liste attuali (${stato.liste.length}) verranno sostituite.`,
+    ok: 'Importa',
+  });
+  if (!si) return;
+  if (ui.listaId) indietro('#/');
+  conAnnulla(`Backup importato: ${plurale(nuovo.liste.length, 'lista', 'liste')}`, () => {
+    stato.liste = nuovo.liste;
+    stato.storico = { ...stato.storico, ...nuovo.storico };
+  });
+}
+
+function menuBackup() {
+  const voce = (icona, testo, sotto, azione) => h('li', { class: 'riga' },
+    h('button', {
+      type: 'button', class: 'riga-main menu-voce', onclick: () => { chiudiFoglio(); azione(); },
+    }, h('span', { class: 'ico', html: I[icona] }),
+    h('span', { class: 'testi' }, h('span', { class: 'nome' }, testo), h('span', { class: 'sotto' }, sotto))));
+  apriFoglio('Backup', h('ul', { class: 'gruppo' },
+    voce('scarica', 'Scarica backup', 'Salva un file con tutte le liste', scaricaBackup),
+    puoInviare() && voce('invia', 'Invia backup…', 'Su Drive, WhatsApp, email…', inviaBackup),
+    voce('carica', 'Importa backup', 'Sostituisce le liste con quelle di un file', () => el.fileBackup.click())));
+}
+el.menuHome.addEventListener('click', menuBackup);
+el.fileBackup.addEventListener('change', () => {
+  const file = el.fileBackup.files[0];
+  el.fileBackup.value = '';
+  if (file) importaBackup(file);
+});
 applicaTema(temaScelto());
 
 // --- Eventi ------------------------------------------------------------------
