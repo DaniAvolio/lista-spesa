@@ -196,6 +196,9 @@
     margin: 0 auto; inset: auto 0; top: calc(var(--vv-top, 0px) + var(--vv-h, 100%) / 2);
     transform: translateY(-50%); max-height: calc(var(--vv-h, 100%) - 24px); overflow-y: auto;
   }
+  /* Con un campo si apre la tastiera: il dialogo sta nel terzo alto anche prima
+     che il telefono comunichi quanto spazio resta. */
+  .dialogo.con-campo { top: calc(var(--vv-top, 0px) + min(var(--vv-h, 100%) / 2, 33%)); }
   .dialogo form { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
   .dialogo h2 { margin: 0; font-size: 1.2rem; }
   .dialogo p { margin: 0; color: var(--tenue); line-height: 1.45; }
@@ -769,8 +772,10 @@ function apriDialogo({ titolo, testo = '', campo = null, ok = 'OK', pericolo = f
   el.dAnnulla.autofocus = !campo;
   el.dOk.textContent = ok;
   el.dOk.className = 'btn ' + (pericolo ? 'pericolo' : 'primario');
+  el.dialogo.classList.toggle('con-campo', !!campo);
   risolviDialogo?.(false);
   el.dialogo.showModal();
+  seguiViewport();
   if (campo) el.dCampo.select();
   return new Promise((risolvi) => {
     risolviDialogo = (si) => risolvi(campo ? (si ? pulisci(el.dCampo.value) : null) : si);
@@ -1001,16 +1006,39 @@ window.addEventListener('storage', (e) => {
 route();
 
 // Area visibile sopra la tastiera: la pagina, i dialoghi e il pannello ci restano dentro.
+let ultimoViewport = '';
 function aggiornaViewport() {
   const v = window.visualViewport;
   if (!v) return;
+  const valori = [v.offsetTop, v.height, Math.max(0, innerHeight - v.offsetTop - v.height)].map(Math.round);
+  const chiave = valori.join();
+  if (chiave === ultimoViewport) return;
+  ultimoViewport = chiave;
   const s = document.documentElement.style;
-  s.setProperty('--vv-top', v.offsetTop + 'px');
-  s.setProperty('--vv-h', v.height + 'px');
-  s.setProperty('--vv-bottom', Math.max(0, innerHeight - v.offsetTop - v.height) + 'px');
+  s.setProperty('--vv-top', valori[0] + 'px');
+  s.setProperty('--vv-h', valori[1] + 'px');
+  s.setProperty('--vv-bottom', valori[2] + 'px');
+}
+// Alcuni telefoni avvisano tardi (o per niente) mentre la tastiera si apre o si chiude:
+// per un attimo si controlla a ogni frame.
+let fineSegui = 0;
+function seguiViewport(ms = 1200) {
+  const giaAttivo = performance.now() < fineSegui;
+  fineSegui = performance.now() + ms;
+  if (giaAttivo) return;
+  const passo = () => {
+    aggiornaViewport();
+    if (performance.now() < fineSegui) requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
 }
 window.visualViewport?.addEventListener('resize', aggiornaViewport);
 window.visualViewport?.addEventListener('scroll', aggiornaViewport);
+window.addEventListener('resize', aggiornaViewport);
+document.addEventListener('focusin', () => seguiViewport());
+document.addEventListener('focusout', () => seguiViewport());
+// La pagina non deve mai scorrere tutta insieme (alcuni browser lo fanno per mostrare il campo).
+window.addEventListener('scroll', () => { if (scrollY) scrollTo(0, 0); });
 aggiornaViewport();
 
 navigator.storage?.persist?.();
