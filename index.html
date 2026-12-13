@@ -173,7 +173,8 @@
 
   /* Toast */
   #toast {
-    position: fixed; z-index: 5; left: 50%; transform: translateX(-50%);
+    position: fixed; z-index: 5; left: 50%; transform: translateX(calc(-50% + var(--dx, 0px)));
+    touch-action: pan-y; user-select: none; -webkit-user-select: none;
     width: min(616px, calc(100% - 24px));
     bottom: calc(var(--vv-bottom, 0px) + 84px + env(safe-area-inset-bottom));
     display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px;
@@ -477,14 +478,53 @@ function mostraToast(messaggio, annulla) {
     type: 'button', class: 'chiudi-toast', 'aria-label': 'Chiudi avviso', html: I.x, onclick: nascondiToast,
   });
   el.toast.replaceChildren(h('span', {}, messaggio), b, chiudi);
+  posizionaToast(0, false);
   el.toast.hidden = false;
+  avviaTimerToast();
+}
+function avviaTimerToast() {
   clearTimeout(timerToast);
   timerToast = setTimeout(nascondiToast, 3000);
 }
 function nascondiToast() {
   clearTimeout(timerToast);
+  trascinaToast = null;
   el.toast.hidden = true;
 }
+function posizionaToast(dx, animato) {
+  el.toast.style.transition = animato ? 'transform 0.18s ease-out, opacity 0.18s ease-out' : 'none';
+  el.toast.style.setProperty('--dx', dx + 'px');
+  el.toast.style.opacity = String(1 - Math.min(Math.abs(dx) / 250, 0.8));
+}
+
+// Trascinare il toast di lato lo chiude.
+let trascinaToast = null;
+el.toast.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button')) return;
+  trascinaToast = { x: e.clientX, t: Date.now(), dx: 0 };
+  try { el.toast.setPointerCapture(e.pointerId); } catch {}
+  clearTimeout(timerToast);
+});
+el.toast.addEventListener('pointermove', (e) => {
+  if (!trascinaToast) return;
+  trascinaToast.dx = e.clientX - trascinaToast.x;
+  posizionaToast(trascinaToast.dx, false);
+});
+function fineTrascinaToast() {
+  if (!trascinaToast) return;
+  const { dx, t } = trascinaToast;
+  trascinaToast = null;
+  const veloce = Math.abs(dx) / Math.max(1, Date.now() - t) > 0.5;
+  if (Math.abs(dx) > 80 || (veloce && Math.abs(dx) > 25)) {
+    posizionaToast(Math.sign(dx) * (el.toast.offsetWidth + 40), true);
+    timerToast = setTimeout(nascondiToast, 180);
+  } else {
+    posizionaToast(0, true);
+    avviaTimerToast();
+  }
+}
+el.toast.addEventListener('pointerup', fineTrascinaToast);
+el.toast.addEventListener('pointercancel', fineTrascinaToast);
 
 // --- Navigazione -------------------------------------------------------------
 // #/ = home · #/l/ID = lista · #/l/ID/aggiungi = ricerca · #/l/ID/aggiungi/REPARTO = un reparto
