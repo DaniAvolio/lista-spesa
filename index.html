@@ -977,8 +977,8 @@ el.campo.addEventListener('focus', () => {
 });
 el.campo.addEventListener('input', () => {
   ui.query = el.campo.value;
-  el.contenuto.scrollTop = 0;
   disegna();
+  el.contenuto.scrollTop = 0;
 });
 el.modulo.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -1006,11 +1006,23 @@ window.addEventListener('storage', (e) => {
 route();
 
 // Area visibile sopra la tastiera: la pagina, i dialoghi e il pannello ci restano dentro.
+// Chrome/Android: la tastiera si sovrappone alla pagina senza spostarla né ridimensionarla,
+// e ci dice quanto è alta. Così nulla "scivola" fuori dallo schermo mentre scrivi.
+const tastiera = navigator.virtualKeyboard;
+if (tastiera) tastiera.overlaysContent = true;
+
 let ultimoViewport = '';
 function aggiornaViewport() {
-  const v = window.visualViewport;
-  if (!v) return;
-  const valori = [v.offsetTop, v.height, Math.max(0, innerHeight - v.offsetTop - v.height)].map(Math.round);
+  let valori;
+  if (tastiera) {
+    const alta = Math.round(tastiera.boundingRect.height);
+    valori = [0, innerHeight - alta, alta];
+  } else {
+    // Altri browser (iPhone): si segue l'area visibile, che si sposta quando c'è la tastiera.
+    const v = window.visualViewport;
+    if (!v) return;
+    valori = [v.offsetTop, v.height, Math.max(0, innerHeight - v.offsetTop - v.height)].map(Math.round);
+  }
   const chiave = valori.join();
   if (chiave === ultimoViewport) return;
   ultimoViewport = chiave;
@@ -1032,6 +1044,7 @@ function seguiViewport(ms = 1200) {
   };
   requestAnimationFrame(passo);
 }
+tastiera?.addEventListener('geometrychange', aggiornaViewport);
 window.visualViewport?.addEventListener('resize', aggiornaViewport);
 window.visualViewport?.addEventListener('scroll', aggiornaViewport);
 window.addEventListener('resize', aggiornaViewport);
