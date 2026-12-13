@@ -265,6 +265,12 @@
   .qta { display: flex; align-items: center; gap: 4px; }
   .qta output { min-width: 40px; text-align: center; font-size: 1.2rem; font-weight: 650; }
   .qta .icona-btn { background: var(--carta); border: 1px solid var(--linea); }
+  .reparto {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    border-top: 1px solid var(--linea); padding: 12px 4px 0; margin-top: 4px;
+  }
+  .reparto .etichetta { margin: 0 0 4px; }
+  .reparto-nome { font-weight: 600; }
   .menu-voce .ico { flex: none; display: grid; place-items: center; width: 28px; }
   .menu-voce .ico svg { width: 22px; height: 22px; }
   .menu-voce.rosso { color: var(--rosso); }
@@ -1109,7 +1115,20 @@ function apriVoce(l, v, daRicerca = false) {
     'aria-label': 'Nota', enterkeyhint: 'done',
     oninput: () => { v.nota = nota.value.trim(); salva(); },
   });
-  const griglia = h('div', { class: 'griglia-cat' }, CATEGORIE.map(([id, nomeCat, icona]) =>
+  // Reparto: chiuso, si vede quello attuale; "Cambia" apre la griglia.
+  const repartoAttuale = h('span', { class: 'reparto-nome' });
+  const mostraReparto = () => { const c = catInfo(v.cat); repartoAttuale.textContent = `${c.icona}  ${c.nome}`; };
+  mostraReparto();
+  const cambia = h('button', {
+    type: 'button', class: 'link', 'aria-expanded': 'false',
+    onclick: () => {
+      const apri = griglia.hidden;
+      griglia.hidden = !apri;
+      cambia.textContent = apri ? 'Chiudi' : 'Cambia';
+      cambia.setAttribute('aria-expanded', String(apri));
+    },
+  }, 'Cambia');
+  const griglia = h('div', { class: 'griglia-cat', hidden: true }, CATEGORIE.map(([id, nomeCat, icona]) =>
     h('button', {
       type: 'button', class: 'cat' + (v.cat === id ? ' scelta' : ''), 'aria-pressed': String(v.cat === id),
       onclick: (e) => {
@@ -1123,6 +1142,10 @@ function apriVoce(l, v, daRicerca = false) {
           b.classList.toggle('scelta', scelta);
           b.setAttribute('aria-pressed', String(scelta));
         }
+        mostraReparto();
+        griglia.hidden = true;
+        cambia.textContent = 'Cambia';
+        cambia.setAttribute('aria-expanded', 'false');
       },
     }, h('span', { class: 'emoji', 'aria-hidden': 'true' }, icona), nomeCat)));
   for (const campo of [nome, nota]) {
@@ -1135,11 +1158,13 @@ function apriVoce(l, v, daRicerca = false) {
     h('div', { class: 'qta' },
       btnIcona('meno', 'Diminuisci', () => cambiaQta(-1)), qta, btnIcona('piu', 'Aumenta', () => cambiaQta(1))),
     h('div', { class: 'etichetta' }, 'Nota'), nota,
-    h('div', { class: 'etichetta' }, 'Reparto'), griglia,
     h('div', { class: 'azioni' },
       h('button', { type: 'button', class: 'btn contorno-pericolo', onclick: () => { chiudiFoglio(); togli(l, v); } },
         h('span', { html: I.cestino, style: 'display:contents' }), 'Togli'),
-      h('button', { type: 'button', class: 'btn primario', onclick: chiudiFoglio }, 'Fatto')));
+      h('button', { type: 'button', class: 'btn primario', onclick: chiudiFoglio }, 'Fatto')),
+    h('div', { class: 'reparto' },
+      h('div', {}, h('div', { class: 'etichetta' }, 'Reparto'), repartoAttuale), cambia),
+    griglia);
 }
 
 // --- Tema chiaro / scuro ---------------------------------------------------------
