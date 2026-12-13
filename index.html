@@ -135,6 +135,17 @@
   .in-lista .segno { background: var(--verde); border-color: var(--verde); color: var(--su-verde); }
   .in-lista .sotto { color: var(--verde); font-weight: 600; }
   .nuovo .nome { font-weight: 600; }
+  .scorre { position: relative; overflow: hidden; }
+  .scorre .fronte {
+    position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; align-items: center;
+    background: var(--carta); touch-action: pan-y;
+  }
+  .scorre .via {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end;
+    padding-right: 22px; background: var(--linea); color: var(--tenue); transition: background 0.15s, color 0.15s;
+  }
+  .scorre.oltre .via { background: var(--rosso); color: var(--su-rosso); }
+  .scorre .via svg { width: 24px; height: 24px; }
   .passo { flex: none; display: flex; align-items: center; gap: 2px; padding-right: 8px; }
   .passo .icona-btn { width: 36px; height: 36px; border: 1px solid var(--linea); border-radius: 50%; color: var(--verde); }
   .passo .icona-btn svg { width: 18px; height: 18px; stroke-width: 2.5; }
@@ -734,7 +745,7 @@ function disegnaVoci(l) {
 
 function rigaVoce(l, v) {
   const sotto = [v.qta > 1 ? `× ${v.qta}` : '', v.nota].filter(Boolean).join(' · ');
-  return h('li', { class: 'riga' + (v.preso ? ' presa' : '') },
+  const fronte = h('div', { class: 'fronte' },
     h('button', {
       type: 'button', class: 'riga-main', role: 'checkbox', 'aria-checked': String(!!v.preso),
       onclick: () => inverti(l, v),
@@ -743,6 +754,57 @@ function rigaVoce(l, v) {
     h('span', { class: 'emoji', 'aria-hidden': 'true' }, iconaDi(v)),
     h('span', { class: 'testi' }, h('span', { class: 'nome' }, v.testo), sotto && h('span', { class: 'sotto' }, sotto))),
     btnIcona('puntini', 'Modifica ' + v.testo, () => apriVoce(l, v), 'tenue'));
+  const li = h('li', { class: 'riga scorre' + (v.preso ? ' presa' : '') },
+    h('div', { class: 'via', 'aria-hidden': 'true', html: I.cestino }), fronte);
+  scorriPerTogliere(li, fronte, () => togli(l, v));
+  return li;
+}
+
+// Trascinare una riga verso sinistra mostra il cestino; oltre un terzo della larghezza la toglie.
+function scorriPerTogliere(li, fronte, togliVoce) {
+  let g = null;
+  let finitoIl = 0;
+  // il tocco che chiude un trascinamento non deve spuntare il prodotto
+  li.addEventListener('click', (e) => {
+    if (Date.now() - finitoIl < 400) { e.stopPropagation(); e.preventDefault(); }
+  }, { capture: true });
+  const sposta = (dx, animato) => {
+    fronte.style.transition = animato ? 'transform 0.2s ease-out' : 'none';
+    fronte.style.transform = dx ? `translateX(${dx}px)` : '';
+    li.classList.toggle('oltre', dx < -li.offsetWidth / 3);
+  };
+  li.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    g = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, scorre: false };
+  });
+  li.addEventListener('pointermove', (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    if (!g.scorre) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { g = null; return; } // sta scorrendo la lista
+      if (dx > -12) return;
+      g.scorre = true;
+      try { li.setPointerCapture(e.pointerId); } catch {}
+    }
+    g.dx = Math.min(0, dx);
+    sposta(g.dx, false);
+  });
+  const fine = () => {
+    if (!g) return;
+    const { dx, scorre } = g;
+    g = null;
+    if (!scorre) return;
+    finitoIl = Date.now();
+    if (dx < -li.offsetWidth / 3) {
+      sposta(-li.offsetWidth, true);
+      setTimeout(togliVoce, 180);
+    } else {
+      sposta(0, true);
+    }
+  };
+  li.addEventListener('pointerup', fine);
+  li.addEventListener('pointercancel', () => { if (g?.scorre) { g = null; sposta(0, true); } else g = null; });
 }
 
 // --- Ricerca nel catalogo -----------------------------------------------------
