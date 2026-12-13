@@ -1,13 +1,15 @@
 // Catalogo dei prodotti generici del supermercato, per reparto.
 // Ordine delle categorie = ordine con cui appaiono nella lista (giro tipico del negozio).
 // Formato prodotti: "Nome emoji" separati da "|"; l'emoji è facoltativa
-// (senza, si usa quella della categoria).
+// (senza, si usa quella della categoria). Gli id delle categorie non vanno cambiati:
+// le liste salvate li usano.
 'use strict';
 
 const CATEGORIE = [
   ['frutta', 'Frutta', '🍎'],
   ['verdura', 'Verdura', '🥦'],
   ['pane', 'Pane e forno', '🥖'],
+  ['gastronomia', 'Gastronomia e piatti pronti', '🍱'],
   ['carne', 'Carne', '🥩'],
   ['salumi', 'Salumi', '🥓'],
   ['pesce', 'Pesce', '🐟'],
@@ -21,82 +23,344 @@ const CATEGORIE = [
   ['alcolici', 'Vino, birra e alcolici', '🍷'],
   ['bambini', 'Infanzia', '🍼'],
   ['igiene', 'Igiene e cura', '🧴'],
+  ['salute', 'Salute e farmacia', '💊'],
   ['casa', 'Casa e pulizia', '🧽'],
   ['animali', 'Animali', '🐾'],
   ['altro', 'Altro', '🛒'],
 ];
 
 const CATALOGO = {
-  frutta: 'Mele 🍎|Mele verdi 🍏|Banane 🍌|Pere 🍐|Arance 🍊|Mandarini 🍊|Clementine 🍊|Limoni 🍋|Lime 🍋|'
-    + 'Pompelmo|Kiwi 🥝|Uva 🍇|Fragole 🍓|Mirtilli 🫐|Lamponi|More|Ciliegie 🍒|Pesche 🍑|Albicocche|'
-    + 'Prugne|Nettarine 🍑|Ananas 🍍|Mango 🥭|Melone 🍈|Anguria 🍉|Cocco 🥥|Fichi|Cachi|Melograno|'
-    + 'Avocado 🥑|Frutti di bosco 🫐|Datteri|Castagne 🌰|Frutta secca 🥜|Noci 🌰|Mandorle|Nocciole 🌰|'
-    + 'Pistacchi|Arachidi 🥜|Uvetta|Prugne secche|Macedonia',
-  verdura: 'Pomodori 🍅|Pomodorini 🍅|Insalata 🥬|Lattuga 🥬|Rucola 🥬|Valeriana 🥬|Spinaci 🥬|Bietole 🥬|'
-    + 'Cavolo|Cavolfiore|Broccoli 🥦|Cavolini di Bruxelles|Verza 🥬|Cavolo nero 🥬|Carote 🥕|Patate 🥔|'
-    + 'Patate dolci 🍠|Cipolle 🧅|Cipolle rosse 🧅|Cipollotti|Aglio 🧄|Porri|Scalogno 🧅|Zucchine 🥒|'
-    + 'Melanzane 🍆|Peperoni 🫑|Peperoncino 🌶️|Cetrioli 🥒|Sedano|Finocchi|Carciofi|Asparagi|Funghi 🍄|'
-    + 'Champignon 🍄|Zucca 🎃|Pannocchie 🌽|Fagiolini|Ravanelli|Barbabietole|Radicchio 🥬|Indivia 🥬|'
-    + 'Cicoria 🥬|Basilico 🌿|Prezzemolo 🌿|Rosmarino 🌿|Salvia 🌿|Menta 🌿|Erbe aromatiche 🌿|Zenzero|'
-    + 'Germogli|Insalata in busta 🥗|Verdure per minestrone|Verdure grigliate',
-  pane: 'Pane 🍞|Pane integrale 🍞|Pane in cassetta 🍞|Baguette 🥖|Panini 🥖|Piadine 🫓|Focaccia|Pizza 🍕|'
-    + 'Base per pizza 🍕|Pasta sfoglia|Pasta brisée|Grissini 🥖|Crackers|Fette biscottate|Pangrattato|'
-    + 'Taralli|Cornetti 🥐|Brioche 🥐|Torta 🍰|Crostata 🥧|Tortillas 🌮',
-  carne: 'Petto di pollo 🍗|Cosce di pollo 🍗|Ali di pollo 🍗|Pollo intero 🐔|Fesa di tacchino|'
-    + 'Macinato 🥩|Macinato misto 🥩|Bistecche 🥩|Fettine di manzo 🥩|Spezzatino 🥩|Arrosto 🥩|'
-    + 'Hamburger 🍔|Salsiccia 🌭|Würstel 🌭|Braciole di maiale 🥩|Costine 🍖|Filetto 🥩|Lonza|Vitello|'
-    + 'Agnello 🍖|Coniglio|Polpette|Cotolette|Spiedini 🍢',
-  salumi: 'Prosciutto crudo|Prosciutto cotto|Salame|Mortadella|Bresaola|Speck|Pancetta 🥓|Guanciale 🥓|'
-    + 'Bacon 🥓|Coppa|Affettato di tacchino|Lardo|Nduja',
-  pesce: 'Salmone 🐟|Salmone affumicato 🐟|Tonno fresco 🐟|Merluzzo 🐟|Orata 🐟|Branzino 🐟|'
-    + 'Pesce spada 🐟|Baccalà 🐟|Sogliola 🐟|Platessa 🐟|Gamberi 🦐|Gamberetti 🦐|Calamari 🦑|Seppie 🦑|'
-    + 'Polpo 🐙|Cozze|Vongole|Alici 🐟|Sardine 🐟|Surimi',
-  latticini: 'Latte 🥛|Latte intero 🥛|Latte parzialmente scremato 🥛|Latte senza lattosio 🥛|'
-    + 'Latte di soia 🥛|Latte di avena 🥛|Latte di mandorla 🥛|Panna|Panna da cucina|Burro 🧈|Yogurt|'
-    + 'Yogurt greco|Uova 🥚|Mozzarella|Mozzarella di bufala|Burrata|Parmigiano 🧀|Grana Padano 🧀|'
-    + 'Pecorino 🧀|Ricotta|Mascarpone|Stracchino|Scamorza 🧀|Provola 🧀|Gorgonzola 🧀|Fontina 🧀|'
-    + 'Emmental 🧀|Asiago 🧀|Feta 🧀|Formaggio spalmabile|Sottilette 🧀|Formaggio grattugiato 🧀|'
-    + 'Kefir|Budino 🍮|Tofu',
-  pasta: 'Pasta 🍝|Spaghetti 🍝|Penne 🍝|Fusilli 🍝|Rigatoni 🍝|Farfalle 🍝|Linguine 🍝|Tagliatelle 🍝|'
-    + 'Lasagne|Pasta integrale 🍝|Pasta fresca 🍝|Gnocchi|Tortellini 🥟|Ravioli 🥟|Noodles 🍜|Riso 🍚|'
-    + 'Riso basmati 🍚|Riso per risotti 🍚|Farro|Orzo|Quinoa|Cous cous|Polenta|Farina|Farina 00|'
-    + 'Farina integrale|Lievito di birra|Lenticchie|Ceci|Fagioli',
-  dispensa: "Olio extravergine d'oliva 🫒|Olio di semi|Aceto|Aceto balsamico|Sale 🧂|Pepe|Zucchero|"
-    + 'Zucchero di canna|Passata di pomodoro 🥫|Polpa di pomodoro 🥫|Pelati 🥫|Concentrato di pomodoro 🥫|'
-    + 'Sugo pronto 🥫|Pesto 🌿|Tonno in scatola 🥫|Sgombro in scatola 🥫|Fagioli in scatola 🥫|'
-    + 'Ceci in scatola 🥫|Lenticchie in scatola 🥫|Mais in scatola 🌽|Piselli in scatola 🥫|Olive 🫒|'
-    + "Capperi|Sottaceti|Funghi sott'olio|Carciofini|Maionese|Ketchup|Senape|Salsa di soia|Dado|Brodo|"
-    + 'Spezie|Origano 🌿|Curry|Paprika|Cannella|Noce moscata|Zafferano|Bicarbonato|Amido di mais|'
-    + 'Minestre pronte 🥣|Zuppe pronte 🥣',
-  colazione: 'Caffè ☕|Caffè macinato ☕|Caffè in capsule ☕|Caffè in grani ☕|Caffè solubile ☕|'
-    + 'Orzo solubile|Tè 🍵|Tisane 🍵|Camomilla 🍵|Cereali 🥣|Corn flakes 🥣|Muesli 🥣|'
-    + "Fiocchi d'avena 🥣|Biscotti 🍪|Merendine|Marmellata|Confettura|Miele 🍯|Crema spalmabile|"
-    + 'Crema alle nocciole|Cacao|Gallette di riso|Gallette di mais',
-  dolci: 'Cioccolato 🍫|Cioccolato fondente 🍫|Cioccolato al latte 🍫|Caramelle 🍬|Gomme da masticare|'
-    + 'Patatine 🍟|Popcorn 🍿|Salatini|Wafer|Barrette|Savoiardi|Pan di Spagna|Panna spray|'
-    + 'Lievito per dolci|Zucchero a velo|Gocce di cioccolato 🍫|Panettone|Pandoro|Colomba|Torrone|'
-    + 'Frutta candita',
-  surgelati: 'Gelato 🍨|Ghiaccioli 🍧|Pizza surgelata 🍕|Bastoncini di pesce 🐟|Verdure surgelate|'
-    + 'Spinaci surgelati|Piselli surgelati|Minestrone surgelato|Patatine surgelate 🍟|'
-    + 'Cotolette surgelate|Frutti di mare surgelati 🦐|Gamberi surgelati 🦐|Lasagne surgelate|'
-    + 'Croissant surgelati 🥐|Ghiaccio 🧊',
-  bevande: 'Acqua 💧|Acqua naturale 💧|Acqua frizzante 💧|Succo di frutta 🧃|Spremuta 🍊|Cola 🥤|'
-    + 'Aranciata 🥤|Limonata 🍋|Tè freddo 🧋|Gassosa 🥤|Acqua tonica|Bevande energetiche|Sciroppo|'
-    + 'Bevande vegetali',
-  alcolici: 'Vino rosso 🍷|Vino bianco 🥂|Vino rosé 🍷|Prosecco 🍾|Spumante 🍾|Birra 🍺|'
-    + 'Birra analcolica 🍺|Aperitivo 🍹|Amaro 🥃|Limoncello|Grappa 🥃|Gin 🍸|Vodka|Rum 🥃|Whisky 🥃',
-  bambini: 'Pannolini|Salviette umidificate|Omogeneizzati|Latte in polvere 🍼|Pappe|'
-    + 'Biscotti per bambini 🍪|Crema per il cambio|Bagnetto per bambini',
-  igiene: 'Carta igienica 🧻|Dentifricio 🪥|Spazzolino 🪥|Filo interdentale|Collutorio|Shampoo|Balsamo|'
-    + 'Bagnoschiuma|Sapone 🧼|Sapone liquido 🧼|Deodorante|Rasoi 🪒|Schiuma da barba|Crema idratante|'
-    + 'Crema solare 🧴|Assorbenti|Salvaslip|Fazzoletti|Cotton fioc|Dischetti struccanti|Cerotti 🩹|'
-    + 'Gel per capelli|Lacca|Tinta per capelli',
-  casa: 'Detersivo per piatti|Pastiglie lavastoviglie|Brillantante|Sale per lavastoviglie|'
-    + 'Detersivo lavatrice|Ammorbidente|Candeggina|Sgrassatore|Anticalcare|Detergente pavimenti|'
-    + 'Detergente vetri|Spugne 🧽|Panno in microfibra|Carta da cucina 🧻|Sacchi della spazzatura 🗑️|'
-    + 'Sacchetti per alimenti|Pellicola trasparente|Carta forno|Carta stagnola|Tovaglioli|'
-    + 'Piatti usa e getta|Bicchieri usa e getta|Guanti 🧤|Insetticida|Deodorante per ambienti|Pile 🔋|'
-    + 'Lampadine 💡|Fiammiferi|Accendino|Candele 🕯️|Stuzzicadenti',
-  animali: 'Cibo per cani 🐶|Cibo per gatti 🐱|Crocchette 🐾|Scatolette per gatti 🐱|Snack per cani 🐶|'
-    + 'Lettiera 🐱',
+  frutta: [
+    'Mele 🍎', 'Mele verdi 🍏', 'Mele Golden 🍏', 'Mele Fuji 🍎', 'Mele Granny Smith 🍏', 'Mele Pink Lady 🍎',
+    'Mele Renette 🍏', 'Mele Gala 🍎', 'Banane 🍌', 'Pere 🍐', 'Pere Abate 🍐', 'Pere Williams 🍐',
+    'Pere Kaiser 🍐', 'Arance 🍊', 'Arance rosse 🍊', 'Arance da spremuta 🍊', 'Arance tarocco 🍊',
+    'Mandarini 🍊', 'Clementine 🍊', 'Mandaranci 🍊', 'Limoni 🍋', 'Limoni non trattati 🍋', 'Lime 🍋',
+    'Pompelmo', 'Pompelmo rosa', 'Bergamotto', 'Cedro', 'Kiwi 🥝', 'Kiwi gold 🥝', 'Uva 🍇', 'Uva bianca 🍇',
+    'Uva nera 🍇', 'Uva senza semi 🍇', 'Fragole 🍓', 'Fragoline di bosco 🍓', 'Mirtilli 🫐', 'Lamponi',
+    'More', 'Ribes', 'Ciliegie 🍒', 'Amarene 🍒', 'Pesche 🍑', 'Pesche noci 🍑', 'Pesche tabacchiere 🍑',
+    'Percoche 🍑', 'Albicocche', 'Prugne', 'Susine', 'Nettarine 🍑', 'Ananas 🍍', 'Mango 🥭', 'Papaya',
+    'Maracuja', 'Frutto della passione', 'Litchi', 'Pitaya', 'Melone 🍈', 'Melone giallo 🍈',
+    'Melone retato 🍈', 'Anguria 🍉', 'Cocco 🥥', 'Fichi', 'Fichi d\'India', 'Cachi', 'Kaki mela',
+    'Melograno', 'Avocado 🥑', 'Nespole', 'Giuggiole', 'Mele cotogne', 'Frutti di bosco 🫐', 'Datteri',
+    'Castagne 🌰', 'Frutta secca 🥜', 'Frutta mista', 'Noci 🌰', 'Noci pecan 🌰', 'Noci brasiliane 🌰',
+    'Noci di macadamia 🌰', 'Anacardi', 'Mandorle', 'Mandorle pelate', 'Mandorle a lamelle', 'Nocciole 🌰',
+    'Nocciole tostate 🌰', 'Pistacchi', 'Pinoli', 'Arachidi 🥜', 'Arachidi salate 🥜', 'Uvetta',
+    'Uva sultanina', 'Prugne secche', 'Albicocche secche', 'Fichi secchi', 'Mirtilli rossi secchi',
+    'Bacche di goji', 'Mango essiccato 🥭', 'Banana essiccata 🍌', 'Mix di frutta secca 🥜', 'Semi di girasole',
+    'Semi di zucca', 'Semi di chia', 'Semi di lino', 'Semi di sesamo', 'Macedonia', 'Frutta tagliata',
+    'Spremuta fresca 🍊', 'Centrifugato',
+  ],
+  verdura: [
+    'Pomodori 🍅', 'Pomodorini 🍅', 'Pomodori ciliegini 🍅', 'Pomodori datterini 🍅', 'Pomodori San Marzano 🍅',
+    'Pomodori cuore di bue 🍅', 'Pomodori ramati 🍅', 'Pomodori da sugo 🍅', 'Pomodori verdi 🍅',
+    'Insalata 🥬', 'Lattuga 🥬', 'Lattuga romana 🥬', 'Lattuga iceberg 🥬', 'Insalata gentile 🥬',
+    'Songino 🥬', 'Rucola 🥬', 'Valeriana 🥬', 'Misticanza 🥬', 'Spinaci 🥬', 'Spinacini 🥬', 'Bietole 🥬',
+    'Erbette 🥬', 'Cavolo', 'Cavolo cappuccio', 'Cavolo rosso', 'Cavolfiore', 'Cavolfiore viola',
+    'Broccoli 🥦', 'Broccoletti 🥦', 'Cime di rapa 🥬', 'Friarielli 🥬', 'Cavolini di Bruxelles', 'Verza 🥬',
+    'Cavolo nero 🥬', 'Cavolo romanesco 🥦', 'Kale 🥬', 'Pak choi 🥬', 'Carote 🥕', 'Carote baby 🥕',
+    'Patate 🥔', 'Patate novelle 🥔', 'Patate a pasta gialla 🥔', 'Patate rosse 🥔', 'Patate dolci 🍠',
+    'Cipolle 🧅', 'Cipolle rosse 🧅', 'Cipolle bianche 🧅', 'Cipolle di Tropea 🧅', 'Cipolline 🧅',
+    'Cipollotti', 'Aglio 🧄', 'Aglio fresco 🧄', 'Porri', 'Scalogno 🧅', 'Zucchine 🥒', 'Zucchine tonde 🥒',
+    'Fiori di zucca', 'Melanzane 🍆', 'Melanzane tonde 🍆', 'Peperoni 🫑', 'Peperoni rossi 🫑',
+    'Peperoni gialli 🫑', 'Peperoni verdi 🫑', 'Friggitelli 🫑', 'Peperoncino 🌶️', 'Peperoncini piccanti 🌶️',
+    'Cetrioli 🥒', 'Sedano', 'Sedano rapa', 'Finocchi', 'Carciofi', 'Asparagi', 'Asparagi verdi',
+    'Asparagi bianchi', 'Funghi 🍄', 'Champignon 🍄', 'Funghi porcini 🍄', 'Funghi pleurotus 🍄',
+    'Funghi shiitake 🍄', 'Funghi chiodini 🍄', 'Zucca 🎃', 'Zucca butternut 🎃', 'Pannocchie 🌽',
+    'Fagiolini', 'Taccole', 'Piselli freschi', 'Fave fresche', 'Ravanelli', 'Rape', 'Rapa rossa',
+    'Barbabietole', 'Barbabietole cotte', 'Topinambur', 'Radicchio 🥬', 'Radicchio trevigiano 🥬',
+    'Radicchio di Chioggia 🥬', 'Indivia 🥬', 'Indivia belga 🥬', 'Scarola 🥬', 'Riccia 🥬', 'Cicoria 🥬',
+    'Puntarelle 🥬', 'Catalogna 🥬', 'Agretti', 'Cardi', 'Cavolo rapa', 'Okra', 'Edamame',
+    'Basilico 🌿', 'Prezzemolo 🌿', 'Rosmarino 🌿', 'Salvia 🌿', 'Menta 🌿', 'Timo 🌿', 'Maggiorana 🌿',
+    'Erba cipollina 🌿', 'Aneto 🌿', 'Coriandolo 🌿', 'Alloro 🌿', 'Origano fresco 🌿', 'Erbe aromatiche 🌿',
+    'Odori per brodo 🌿', 'Zenzero', 'Curcuma fresca', 'Germogli', 'Germogli di soia', 'Insalata in busta 🥗',
+    'Insalatona pronta 🥗', 'Carote julienne 🥕', 'Verdure per minestrone', 'Verdure per soffritto',
+    'Verdure grigliate', 'Verdure al vapore', 'Spinaci lessati', 'Patate lessate', 'Mais dolce 🌽',
+  ],
+  pane: [
+    'Pane 🍞', 'Pane integrale 🍞', 'Pane di segale 🍞', 'Pane ai cereali 🍞', 'Pane senza glutine 🍞',
+    'Pane casereccio 🍞', 'Pane pugliese 🍞', 'Pane toscano 🍞', 'Pane di Altamura 🍞', 'Pane azzimo',
+    'Pane in cassetta 🍞', 'Pane per tramezzini 🍞', 'Pane per hamburger 🍔', 'Pane per hot dog 🌭',
+    'Baguette 🥖', 'Filoncino 🥖', 'Ciabatta 🥖', 'Rosette 🥖', 'Michette 🥖', 'Panini 🥖',
+    'Panini al latte', 'Panini morbidi', 'Pan bauletto 🍞', 'Piadine 🫓', 'Piadine integrali 🫓',
+    'Pita 🫓', 'Focaccia', 'Focaccia genovese', 'Schiacciata', 'Pizza 🍕', 'Pizza bianca 🍕',
+    'Pizza al taglio 🍕', 'Base per pizza 🍕', 'Pasta per pizza 🍕', 'Pasta sfoglia', 'Pasta brisée',
+    'Pasta frolla', 'Pasta fillo', 'Grissini 🥖', 'Grissini torinesi 🥖', 'Crackers', 'Crackers integrali',
+    'Crackers senza sale', 'Fette biscottate', 'Fette biscottate integrali', 'Pane tostato', 'Bruschette',
+    'Crostini', 'Friselle', 'Pangrattato', 'Taralli', 'Taralli al finocchio', 'Schiacciatine', 'Tarallucci',
+    'Cornetti 🥐', 'Cornetti vuoti 🥐', 'Cornetti alla crema 🥐', 'Brioche 🥐', 'Pain au chocolat 🥐',
+    'Ciambelle 🍩', 'Bomboloni 🍩', 'Krapfen 🍩', 'Muffin 🧁', 'Plumcake', 'Torta 🍰', 'Torta margherita 🍰',
+    'Crostata 🥧', 'Strudel', 'Pasticcini 🧁', 'Cannoli', 'Sfogliatelle', 'Babà', 'Tortillas 🌮',
+    'Wrap 🌯', 'Tacos 🌮', 'Pane carasau', 'Gallette',
+  ],
+  gastronomia: [
+    'Lasagne pronte', 'Parmigiana di melanzane 🍆', 'Insalata di riso 🍚', 'Insalata di pasta 🥗',
+    'Insalata russa', 'Insalata di mare 🦐', 'Pollo arrosto 🍗', 'Polpette al sugo', 'Arancini', 'Supplì',
+    'Crocchette di patate', 'Olive ascolane 🫒', 'Sushi 🍣', 'Hummus', 'Guacamole 🥑', 'Tzatziki',
+    'Vitello tonnato', 'Caponata', 'Peperonata 🫑', 'Zuppa pronta 🥣', 'Vellutata 🥣', 'Minestrone pronto 🥣',
+    'Piatto pronto', 'Panino pronto 🥪', 'Tramezzini 🥪', 'Toast pronti 🥪', 'Piadina farcita 🫓',
+    'Quiche', 'Torta salata', 'Erbazzone', 'Frittata', 'Pizza fredda 🍕', 'Cotoletta pronta',
+    'Patate al forno 🥔', 'Purè pronto', 'Hamburger vegetale 🍔', 'Burger di legumi 🍔', 'Falafel 🧆',
+    'Seitan', 'Tempeh', 'Gnocchi alla romana', 'Sughi freschi', 'Pesto fresco 🌿',
+  ],
+  carne: [
+    'Petto di pollo 🍗', 'Fette di petto di pollo 🍗', 'Cosce di pollo 🍗', 'Sovracosce di pollo 🍗',
+    'Fusi di pollo 🍗', 'Ali di pollo 🍗', 'Pollo intero 🐔', 'Pollo a pezzi 🍗', 'Straccetti di pollo 🍗',
+    'Bocconcini di pollo 🍗', 'Macinato di pollo', 'Fesa di tacchino', 'Fette di tacchino', 'Arrosto di tacchino',
+    'Fusi di tacchino', 'Macinato 🥩', 'Macinato di manzo 🥩', 'Macinato di vitello 🥩', 'Macinato di maiale 🥩',
+    'Macinato misto 🥩', 'Bistecche 🥩', 'Bistecca di manzo 🥩', 'Fiorentina 🥩', 'Costata 🥩', 'Entrecôte 🥩',
+    'Tagliata 🥩', 'Roast beef 🥩', 'Fettine di manzo 🥩', 'Fettine di vitello 🥩', 'Scaloppine', 'Carpaccio 🥩',
+    'Spezzatino 🥩', 'Spezzatino di vitello 🥩', 'Bollito 🥩', 'Lesso 🥩', 'Ossobuco 🥩', 'Brasato 🥩',
+    'Arrosto 🥩', 'Arrosto di vitello 🥩', 'Arrosto di maiale 🥩', 'Girello 🥩', 'Noce di vitello 🥩',
+    'Fesa di vitello 🥩', 'Punta di petto 🥩', 'Guancia di manzo 🥩', 'Coda di bue', 'Trippa',
+    'Fegato', 'Fegatini di pollo', 'Hamburger 🍔', 'Hamburger di manzo 🍔', 'Hamburger di pollo 🍔',
+    'Salsiccia 🌭', 'Salsiccia di maiale 🌭', 'Salsiccia di pollo 🌭', 'Luganega 🌭', 'Würstel 🌭',
+    'Würstel di pollo 🌭', 'Cotechino', 'Zampone', 'Braciole di maiale 🥩', 'Costine 🍖', 'Costine di maiale 🍖',
+    'Spuntature 🍖', 'Filetto 🥩', 'Filetto di manzo 🥩', 'Filetto di maiale 🥩', 'Lonza', 'Lonza di maiale',
+    'Coppa di maiale', 'Pancetta fresca 🥓', 'Stinco di maiale 🍖', 'Porchetta', 'Vitello', 'Agnello 🍖',
+    'Costolette di agnello 🍖', 'Cosciotto di agnello 🍖', 'Capretto 🍖', 'Coniglio', 'Coniglio a pezzi',
+    'Anatra', 'Petto d\'anatra', 'Faraona', 'Quaglie', 'Cavallo', 'Polpette', 'Polpettone', 'Cotolette',
+    'Cotolette di pollo', 'Involtini', 'Saltimbocca', 'Spiedini 🍢', 'Arrosticini 🍢', 'Hamburger di Chianina 🍔',
+    'Carne per brodo 🥩', 'Carne per ragù 🥩', 'Kebab',
+  ],
+  salumi: [
+    'Prosciutto crudo', 'Prosciutto di Parma', 'Prosciutto San Daniele', 'Prosciutto cotto',
+    'Prosciutto cotto alta qualità', 'Prosciutto affumicato', 'Salame', 'Salame Milano', 'Salame Napoli',
+    'Salame piccante', 'Salame Felino', 'Salamini', 'Cacciatorini', 'Finocchiona', 'Soppressata',
+    'Mortadella', 'Mortadella di Bologna', 'Bresaola', 'Speck', 'Pancetta 🥓', 'Pancetta a cubetti 🥓',
+    'Pancetta arrotolata 🥓', 'Pancetta affumicata 🥓', 'Guanciale 🥓', 'Bacon 🥓', 'Coppa', 'Capocollo',
+    'Culatello', 'Fiocco di prosciutto', 'Lardo', 'Lardo di Colonnata', 'Affettato di tacchino',
+    'Petto di tacchino arrosto', 'Petto di pollo arrosto', 'Arrosto di tacchino a fette', 'Porchetta a fette',
+    'Wurstel a fette', 'Nduja', 'Salsiccia stagionata', 'Chorizo', 'Affettati misti', 'Tagliere di salumi',
+  ],
+  pesce: [
+    'Salmone 🐟', 'Filetti di salmone 🐟', 'Tranci di salmone 🐟', 'Salmone affumicato 🐟', 'Tonno fresco 🐟',
+    'Tranci di tonno 🐟', 'Merluzzo 🐟', 'Filetti di merluzzo 🐟', 'Nasello 🐟', 'Orata 🐟', 'Branzino 🐟',
+    'Spigola 🐟', 'Pesce spada 🐟', 'Baccalà 🐟', 'Stoccafisso 🐟', 'Sogliola 🐟', 'Platessa 🐟', 'Rombo 🐟',
+    'Trota 🐟', 'Trota salmonata 🐟', 'Pangasio 🐟', 'Persico 🐟', 'Cernia 🐟', 'Ricciola 🐟', 'Dentice 🐟',
+    'San Pietro 🐟', 'Triglie 🐟', 'Sgombro 🐟', 'Palombo 🐟', 'Coda di rospo 🐟', 'Gamberi 🦐',
+    'Gamberetti 🦐', 'Gamberoni 🦐', 'Mazzancolle 🦐', 'Scampi 🦐', 'Astice 🦞', 'Aragosta 🦞', 'Granchio 🦀',
+    'Calamari 🦑', 'Totani 🦑', 'Seppie 🦑', 'Seppioline 🦑', 'Moscardini 🐙', 'Polpo 🐙', 'Cozze',
+    'Vongole', 'Vongole veraci', 'Fasolari', 'Capesante', 'Ostriche 🦪', 'Cannolicchi', 'Frutti di mare',
+    'Alici 🐟', 'Acciughe 🐟', 'Sardine 🐟', 'Bianchetti 🐟', 'Surimi', 'Bottarga', 'Uova di lompo',
+    'Carpaccio di pesce 🐟', 'Pesce per frittura 🐟', 'Pesce per zuppa 🐟',
+  ],
+  latticini: [
+    'Latte 🥛', 'Latte intero 🥛', 'Latte parzialmente scremato 🥛', 'Latte scremato 🥛',
+    'Latte senza lattosio 🥛', 'Latte fresco 🥛', 'Latte a lunga conservazione 🥛', 'Latte di capra 🥛',
+    'Latte di soia 🥛', 'Latte di avena 🥛', 'Latte di mandorla 🥛', 'Latte di riso 🥛', 'Latte di cocco 🥥',
+    'Latte di nocciola 🥛', 'Latte condensato', 'Panna', 'Panna fresca', 'Panna da cucina',
+    'Panna da montare', 'Panna vegetale', 'Burro 🧈', 'Burro salato 🧈', 'Burro senza lattosio 🧈',
+    'Margarina 🧈', 'Yogurt', 'Yogurt bianco', 'Yogurt alla frutta', 'Yogurt greco', 'Yogurt magro',
+    'Yogurt intero', 'Yogurt da bere', 'Yogurt di soia', 'Yogurt senza lattosio', 'Skyr', 'Kefir',
+    'Uova 🥚', 'Uova bio 🥚', 'Uova di quaglia 🥚', 'Albume 🥚', 'Mozzarella', 'Mozzarella di bufala',
+    'Mozzarelline', 'Ciliegine di mozzarella', 'Mozzarella per pizza', 'Mozzarella senza lattosio', 'Fior di latte',
+    'Burrata', 'Stracciatella', 'Parmigiano 🧀', 'Parmigiano Reggiano 🧀', 'Grana Padano 🧀', 'Pecorino 🧀',
+    'Pecorino romano 🧀', 'Pecorino sardo 🧀', 'Ricotta', 'Ricotta di pecora', 'Ricotta salata', 'Mascarpone',
+    'Stracchino', 'Crescenza', 'Squacquerone', 'Robiola', 'Caprino', 'Primo sale', 'Scamorza 🧀',
+    'Scamorza affumicata 🧀', 'Provola 🧀', 'Provola affumicata 🧀', 'Provolone 🧀', 'Caciocavallo 🧀',
+    'Gorgonzola 🧀', 'Gorgonzola dolce 🧀', 'Taleggio 🧀', 'Fontina 🧀', 'Fontal 🧀', 'Emmental 🧀',
+    'Asiago 🧀', 'Montasio 🧀', 'Edamer 🧀', 'Gouda 🧀', 'Brie 🧀', 'Camembert 🧀', 'Cheddar 🧀', 'Feta 🧀',
+    'Halloumi 🧀', 'Quartirolo 🧀', 'Bitto 🧀', 'Castelmagno 🧀', 'Formaggio spalmabile', 'Formaggio fresco',
+    'Formaggini', 'Fiocchi di latte', 'Sottilette 🧀', 'Formaggio a fette 🧀', 'Formaggio grattugiato 🧀',
+    'Formaggio per toast 🧀', 'Budino 🍮', 'Panna cotta 🍮', 'Crème caramel 🍮', 'Tiramisù', 'Dessert al cucchiaio',
+    'Tofu', 'Lievito madre',
+  ],
+  pasta: [
+    'Pasta 🍝', 'Spaghetti 🍝', 'Spaghettini 🍝', 'Spaghettoni 🍝', 'Bucatini 🍝', 'Vermicelli 🍝',
+    'Capellini 🍝', 'Linguine 🍝', 'Bavette 🍝', 'Trenette 🍝', 'Tagliatelle 🍝', 'Fettuccine 🍝',
+    'Pappardelle 🍝', 'Tagliolini 🍝', 'Penne 🍝', 'Penne rigate 🍝', 'Pennette 🍝', 'Mezze penne 🍝',
+    'Fusilli 🍝', 'Rigatoni 🍝', 'Mezze maniche 🍝', 'Tortiglioni 🍝', 'Maccheroni 🍝', 'Paccheri 🍝',
+    'Mezzi paccheri 🍝', 'Farfalle 🍝', 'Conchiglie 🍝', 'Conchiglioni 🍝', 'Orecchiette 🍝', 'Trofie 🍝',
+    'Strozzapreti 🍝', 'Casarecce 🍝', 'Gemelli 🍝', 'Sedani 🍝', 'Ziti 🍝', 'Calamarata 🍝', 'Gramigna 🍝',
+    'Pici 🍝', 'Malloreddus 🍝', 'Cavatelli 🍝', 'Fregola 🍝', 'Ditalini 🍝', 'Tubetti 🍝', 'Pasta mista 🍝',
+    'Stelline', 'Anellini', 'Pastina', 'Risoni', 'Lasagne', 'Cannelloni', 'Pasta integrale 🍝',
+    'Pasta senza glutine 🍝', 'Pasta di legumi 🍝', 'Pasta di farro 🍝', 'Pasta all\'uovo 🍝', 'Pasta fresca 🍝',
+    'Gnocchi', 'Gnocchi di patate', 'Gnocchetti sardi', 'Tortellini 🥟', 'Tortelloni 🥟', 'Ravioli 🥟',
+    'Agnolotti 🥟', 'Cappelletti 🥟', 'Mezzelune 🥟', 'Noodles 🍜', 'Spaghetti di riso 🍜', 'Udon 🍜',
+    'Ramen 🍜', 'Riso 🍚', 'Riso basmati 🍚', 'Riso jasmine 🍚', 'Riso integrale 🍚', 'Riso venere 🍚',
+    'Riso rosso 🍚', 'Riso selvaggio 🍚', 'Riso per risotti 🍚', 'Riso Carnaroli 🍚', 'Riso Arborio 🍚',
+    'Riso Vialone Nano 🍚', 'Riso parboiled 🍚', 'Riso per sushi 🍚', 'Riso soffiato', 'Risotto pronto 🍚',
+    'Farro', 'Orzo', 'Orzo perlato', 'Quinoa', 'Cous cous', 'Bulgur', 'Miglio', 'Grano saraceno', 'Amaranto',
+    'Avena', 'Polenta', 'Polenta istantanea', 'Polenta pronta', 'Farina', 'Farina 00', 'Farina 0',
+    'Farina manitoba', 'Farina integrale', 'Farina di semola', 'Semola rimacinata', 'Farina di mais',
+    'Farina di riso', 'Farina di ceci', 'Farina di farro', 'Farina di segale', 'Farina di mandorle',
+    'Farina di cocco', 'Farina senza glutine', 'Fecola di patate', 'Lievito di birra', 'Lievito di birra secco',
+    'Lenticchie', 'Lenticchie rosse', 'Ceci', 'Fagioli', 'Fagioli borlotti', 'Fagioli cannellini',
+    'Fagioli neri', 'Fagioli rossi', 'Fave secche', 'Piselli secchi', 'Cicerchie', 'Soia gialla',
+    'Zuppa di legumi',
+  ],
+  dispensa: [
+    'Olio extravergine d\'oliva 🫒', 'Olio d\'oliva 🫒', 'Olio di semi', 'Olio di semi di girasole',
+    'Olio di arachidi', 'Olio di mais', 'Olio di cocco 🥥', 'Olio di sesamo', 'Olio per friggere',
+    'Olio spray', 'Aceto', 'Aceto di vino', 'Aceto di mele', 'Aceto balsamico', 'Glassa di aceto balsamico',
+    'Sale 🧂', 'Sale fino 🧂', 'Sale grosso 🧂', 'Sale iodato 🧂', 'Sale rosa 🧂', 'Pepe', 'Pepe nero in grani',
+    'Pepe macinato', 'Zucchero', 'Zucchero di canna', 'Zucchero a cubetti', 'Dolcificante', 'Stevia',
+    'Sciroppo d\'acero 🍁', 'Sciroppo d\'agave', 'Passata di pomodoro 🥫', 'Polpa di pomodoro 🥫',
+    'Pelati 🥫', 'Pomodorini in scatola 🥫', 'Concentrato di pomodoro 🥫', 'Pomodori secchi 🍅',
+    'Sugo pronto 🥫', 'Sugo al basilico 🥫', 'Ragù pronto 🥫', 'Sugo all\'arrabbiata 🥫', 'Pesto 🌿',
+    'Pesto alla genovese 🌿', 'Pesto rosso', 'Pesto di pistacchio', 'Tonno in scatola 🥫',
+    'Tonno sott\'olio 🥫', 'Tonno al naturale 🥫', 'Sgombro in scatola 🥫', 'Salmone in scatola 🥫',
+    'Sardine in scatola 🥫', 'Acciughe sott\'olio', 'Filetti di alici', 'Pasta d\'acciughe', 'Carne in scatola 🥫',
+    'Fagioli in scatola 🥫', 'Ceci in scatola 🥫', 'Lenticchie in scatola 🥫', 'Piselli in scatola 🥫',
+    'Mais in scatola 🌽', 'Legumi misti in scatola 🥫', 'Funghi trifolati', 'Olive 🫒', 'Olive verdi 🫒',
+    'Olive nere 🫒', 'Olive taggiasche 🫒', 'Olive denocciolate 🫒', 'Capperi', 'Cetriolini sottaceto 🥒',
+    'Sottaceti', 'Giardiniera', 'Cipolline sottaceto', 'Peperoni sott\'aceto 🫑', 'Funghi sott\'olio',
+    'Carciofini', 'Carciofini sott\'olio', 'Melanzane sott\'olio', 'Pomodori secchi sott\'olio',
+    'Maionese', 'Ketchup', 'Senape', 'Salsa barbecue', 'Salsa rosa', 'Salsa tartara', 'Salsa yogurt',
+    'Salsa di soia', 'Salsa teriyaki', 'Salsa worcester', 'Tabasco 🌶️', 'Sriracha 🌶️', 'Salsa piccante 🌶️',
+    'Paté di olive 🫒', 'Crema di carciofi', 'Tahina', 'Burro di arachidi 🥜', 'Dado', 'Dado vegetale',
+    'Dado di carne', 'Granulare per brodo', 'Brodo', 'Brodo pronto', 'Spezie', 'Origano 🌿', 'Basilico secco 🌿',
+    'Rosmarino secco 🌿', 'Prezzemolo secco 🌿', 'Timo secco 🌿', 'Erbe di Provenza 🌿', 'Curry', 'Curcuma',
+    'Paprika', 'Paprika dolce', 'Paprika affumicata', 'Peperoncino in polvere 🌶️', 'Peperoncino secco 🌶️',
+    'Cumino', 'Coriandolo in semi', 'Zenzero in polvere', 'Cannella', 'Cannella in stecche', 'Noce moscata',
+    'Chiodi di garofano', 'Zafferano', 'Vaniglia', 'Bacche di vaniglia', 'Aglio in polvere 🧄',
+    'Cipolla in polvere 🧅', 'Garam masala', 'Semi di finocchio', 'Anice stellato', 'Bicarbonato',
+    'Amido di mais', 'Maizena', 'Gelatina in fogli', 'Agar agar', 'Preparato per besciamella', 'Besciamella',
+    'Panna di soia', 'Lievito istantaneo per salati', 'Pangrattato aromatizzato', 'Crostini per zuppa',
+    'Minestre pronte 🥣', 'Zuppe pronte 🥣', 'Purè in fiocchi', 'Cous cous pronto', 'Funghi secchi 🍄',
+    'Porcini secchi 🍄', 'Alghe nori', 'Latte di cocco in lattina 🥥', 'Pasta di curry', 'Salsa di pomodoro 🥫',
+  ],
+  colazione: [
+    'Caffè ☕', 'Caffè macinato ☕', 'Caffè per moka ☕', 'Caffè espresso ☕', 'Caffè in capsule ☕',
+    'Caffè in cialde ☕', 'Caffè in grani ☕', 'Caffè decaffeinato ☕', 'Caffè solubile ☕', 'Caffè d\'orzo ☕',
+    'Orzo solubile', 'Ginseng', 'Cappuccino solubile ☕', 'Tè 🍵', 'Tè nero 🍵', 'Tè verde 🍵', 'Tè deteinato 🍵',
+    'Tè al limone 🍵', 'Tè alla pesca 🍵', 'Tisane 🍵', 'Infusi 🍵', 'Camomilla 🍵', 'Tisana digestiva 🍵',
+    'Tisana rilassante 🍵', 'Karkadè 🍵', 'Rooibos 🍵', 'Matcha 🍵', 'Cereali 🥣', 'Corn flakes 🥣',
+    'Cereali integrali 🥣', 'Cereali al cioccolato 🥣', 'Riso soffiato al cioccolato 🥣', 'Muesli 🥣',
+    'Granola 🥣', 'Fiocchi d\'avena 🥣', 'Porridge 🥣', 'Crusca', 'Biscotti 🍪', 'Biscotti secchi 🍪',
+    'Biscotti integrali 🍪', 'Biscotti al cioccolato 🍪', 'Biscotti frollini 🍪', 'Biscotti senza glutine 🍪',
+    'Biscotti con gocce di cioccolato 🍪', 'Biscotti al burro 🍪', 'Cookies 🍪', 'Frollini 🍪', 'Merendine',
+    'Brioche confezionate 🥐', 'Cornetti confezionati 🥐', 'Pan di stelle 🍪', 'Fette biscottate dolci',
+    'Marmellata', 'Marmellata di arance 🍊', 'Confettura', 'Confettura di albicocche', 'Confettura di fragole 🍓',
+    'Confettura di frutti di bosco 🫐', 'Confettura extra', 'Composta di frutta', 'Miele 🍯', 'Miele millefiori 🍯',
+    'Miele di acacia 🍯', 'Crema spalmabile', 'Crema alle nocciole', 'Crema al pistacchio',
+    'Crema spalmabile al cioccolato 🍫', 'Cacao', 'Cacao amaro', 'Cioccolata calda in polvere ☕',
+    'Preparato per pancake 🥞', 'Gallette di riso', 'Gallette di mais', 'Gallette di farro', 'Barrette ai cereali',
+    'Succo per colazione 🧃', 'Zucchero per caffè',
+  ],
+  dolci: [
+    'Cioccolato 🍫', 'Cioccolato fondente 🍫', 'Cioccolato al latte 🍫', 'Cioccolato bianco 🍫',
+    'Cioccolato alle nocciole 🍫', 'Tavolette di cioccolato 🍫', 'Cioccolatini 🍫', 'Praline 🍫',
+    'Ovetti di cioccolato 🥚', 'Uova di Pasqua 🥚', 'Caramelle 🍬', 'Caramelle gommose 🍬', 'Caramelle alla menta 🍬',
+    'Caramelle senza zucchero 🍬', 'Liquirizia', 'Gomme da masticare', 'Mentine', 'Lecca lecca 🍭',
+    'Marshmallow', 'Patatine 🍟', 'Patatine classiche 🍟', 'Patatine paprika 🍟', 'Patatine al formaggio 🍟',
+    'Patatine light 🍟', 'Chips di mais 🌽', 'Nachos 🌽', 'Tortilla chips 🌽', 'Pop corn 🍿', 'Mais per pop corn 🍿',
+    'Salatini', 'Pizzette', 'Rustici', 'Bastoncini salati', 'Arachidi tostate 🥜', 'Noccioline',
+    'Olive da aperitivo 🫒', 'Wafer', 'Snack al cioccolato 🍫', 'Barrette', 'Barrette proteiche',
+    'Barrette di frutta secca', 'Snack salati', 'Snack dolci', 'Savoiardi', 'Pavesini', 'Amaretti',
+    'Cantucci', 'Baci di dama', 'Brutti ma buoni', 'Meringhe', 'Pan di Spagna', 'Basi per torte',
+    'Torta pronta 🍰', 'Crostatine', 'Panna spray', 'Lievito per dolci', 'Zucchero a velo', 'Zucchero vanigliato',
+    'Vanillina', 'Gocce di cioccolato 🍫', 'Cioccolato da copertura 🍫', 'Codette colorate', 'Granella di nocciole',
+    'Granella di zucchero', 'Colorante alimentare', 'Aroma alla vaniglia', 'Aroma al rum', 'Preparato per torta 🍰',
+    'Preparato per budino 🍮', 'Preparato per crema', 'Gelatina di frutta', 'Frutta candita', 'Canditi',
+    'Scorze d\'arancia candite 🍊', 'Ciliegie candite 🍒', 'Marzapane', 'Pasta di zucchero', 'Panettone',
+    'Pandoro', 'Colomba', 'Torrone', 'Panforte', 'Pandolce', 'Struffoli', 'Chiacchiere', 'Frittelle',
+    'Zucchero filato', 'Dolcetti', 'Gelatine', 'Croccante',
+  ],
+  surgelati: [
+    'Gelato 🍨', 'Gelato alla vaniglia 🍨', 'Gelato al cioccolato 🍨', 'Coni gelato 🍦', 'Biscotti gelato 🍨',
+    'Ghiaccioli 🍧', 'Sorbetto 🍧', 'Semifreddo 🍨', 'Torta gelato 🍰', 'Pizza surgelata 🍕',
+    'Pizza margherita surgelata 🍕', 'Mini pizze surgelate 🍕', 'Bastoncini di pesce 🐟', 'Filetti di pesce surgelati 🐟',
+    'Merluzzo surgelato 🐟', 'Salmone surgelato 🐟', 'Pesce impanato 🐟', 'Frutti di mare surgelati 🦐',
+    'Gamberi surgelati 🦐', 'Calamari surgelati 🦑', 'Seppie surgelate 🦑', 'Polpo surgelato 🐙',
+    'Cozze surgelate', 'Vongole surgelate', 'Fritto misto surgelato 🦐', 'Verdure surgelate',
+    'Verdure grigliate surgelate', 'Spinaci surgelati', 'Piselli surgelati', 'Fagiolini surgelati',
+    'Broccoli surgelati 🥦', 'Cavolfiore surgelato', 'Carote surgelate 🥕', 'Mais surgelato 🌽',
+    'Minestrone surgelato', 'Zuppa surgelata 🥣', 'Funghi surgelati 🍄', 'Carciofi surgelati',
+    'Patatine surgelate 🍟', 'Patate al forno surgelate 🥔', 'Crocchette surgelate', 'Cotolette surgelate',
+    'Cordon bleu', 'Nuggets di pollo 🍗', 'Alette di pollo surgelate 🍗', 'Hamburger surgelati 🍔',
+    'Sofficini', 'Lasagne surgelate', 'Cannelloni surgelati', 'Primi piatti surgelati', 'Risotto surgelato 🍚',
+    'Paella surgelata', 'Gnocchi surgelati', 'Piatti pronti surgelati', 'Torte salate surgelate',
+    'Croissant surgelati 🥐', 'Pane surgelato 🍞', 'Frutti di bosco surgelati 🫐', 'Frutta surgelata',
+    'Ghiaccio 🧊', 'Cubetti di ghiaccio 🧊',
+  ],
+  bevande: [
+    'Acqua 💧', 'Acqua naturale 💧', 'Acqua frizzante 💧', 'Acqua leggermente frizzante 💧', 'Acqua in bottiglia di vetro 💧',
+    'Acqua minerale 💧', 'Acqua aromatizzata 💧', 'Succo di frutta 🧃', 'Succo d\'arancia 🧃', 'Succo di mela 🧃',
+    'Succo di pera 🧃', 'Succo di pesca 🧃', 'Succo di albicocca 🧃', 'Succo ACE 🧃', 'Succo di mirtillo 🧃',
+    'Succo di ananas 🍍', 'Succo di pomodoro 🍅', 'Succo di pompelmo 🧃', 'Succo multivitaminico 🧃',
+    'Succhi in brick 🧃', 'Spremuta 🍊', 'Nettare di frutta 🧃', 'Smoothie 🥤', 'Cola 🥤', 'Cola zero 🥤',
+    'Aranciata 🥤', 'Aranciata amara 🥤', 'Limonata 🍋', 'Chinotto 🥤', 'Cedrata 🥤', 'Gassosa 🥤',
+    'Bibita al pompelmo 🥤', 'Ginger beer 🥤', 'Acqua tonica', 'Soda', 'Tè freddo 🧋', 'Tè freddo alla pesca 🧋',
+    'Tè freddo al limone 🧋', 'Bevande energetiche', 'Bevande sportive', 'Integratori salini', 'Sciroppo',
+    'Sciroppo di menta', 'Sciroppo di orzata', 'Sciroppo di amarena', 'Bevande vegetali', 'Kombucha',
+    'Caffè freddo ☕', 'Cappuccino freddo ☕', 'Latte al cioccolato 🥛', 'Bevanda al cacao 🥛',
+  ],
+  alcolici: [
+    'Vino rosso 🍷', 'Vino bianco 🥂', 'Vino rosé 🍷', 'Vino frizzante 🥂', 'Vino da cucina 🍷', 'Vino in brick 🍷',
+    'Chianti 🍷', 'Barolo 🍷', 'Barbera 🍷', 'Montepulciano 🍷', 'Primitivo 🍷', 'Nero d\'Avola 🍷', 'Lambrusco 🍷',
+    'Valpolicella 🍷', 'Sangiovese 🍷', 'Merlot 🍷', 'Cabernet 🍷', 'Pinot grigio 🥂', 'Chardonnay 🥂',
+    'Vermentino 🥂', 'Falanghina 🥂', 'Gewürztraminer 🥂', 'Moscato 🥂', 'Prosecco 🍾', 'Spumante 🍾',
+    'Champagne 🍾', 'Franciacorta 🍾', 'Birra 🍺', 'Birra bionda 🍺', 'Birra rossa 🍺', 'Birra scura 🍺',
+    'Birra artigianale 🍺', 'Birra in lattina 🍺', 'Birra weiss 🍺', 'Birra IPA 🍺', 'Birra analcolica 🍺',
+    'Radler 🍺', 'Sidro 🍏', 'Aperitivo 🍹', 'Aperitivo analcolico 🍹', 'Bitter 🍹', 'Spritz 🍹', 'Vermouth 🍸',
+    'Amaro 🥃', 'Limoncello', 'Grappa 🥃', 'Sambuca', 'Liquore 🥃', 'Liquore alle erbe 🥃', 'Mirto', 'Nocino',
+    'Amaretto 🥃', 'Brandy 🥃', 'Cognac 🥃', 'Gin 🍸', 'Vodka', 'Rum 🥃', 'Whisky 🥃', 'Tequila', 'Porto 🍷',
+    'Marsala 🍷', 'Passito 🍷', 'Vin santo 🍷', 'Cocktail pronti 🍹',
+  ],
+  bambini: [
+    'Pannolini', 'Pannolini mutandina', 'Salviette umidificate', 'Salviettine per bambini', 'Omogeneizzati',
+    'Omogeneizzati di frutta', 'Omogeneizzati di carne', 'Latte in polvere 🍼', 'Latte di crescita 🍼', 'Pappe',
+    'Crema di riso', 'Crema di cereali', 'Biscotti per bambini 🍪', 'Merende per bambini', 'Succhi per bambini 🧃',
+    'Pastina per bambini', 'Brodo vegetale per bambini', 'Crema per il cambio', 'Pasta di zinco',
+    'Bagnetto per bambini', 'Shampoo per bambini', 'Olio per bambini', 'Talco', 'Biberon 🍼', 'Ciuccio',
+    'Tettarelle', 'Bavaglini', 'Fasciatoio usa e getta', 'Detersivo per bambini',
+  ],
+  igiene: [
+    'Carta igienica 🧻', 'Carta igienica umidificata 🧻', 'Dentifricio 🪥', 'Dentifricio sbiancante 🪥',
+    'Spazzolino 🪥', 'Spazzolino elettrico 🪥', 'Testine spazzolino 🪥', 'Filo interdentale', 'Scovolini',
+    'Collutorio', 'Shampoo', 'Shampoo antiforfora', 'Balsamo', 'Maschera per capelli', 'Olio per capelli',
+    'Bagnoschiuma', 'Docciaschiuma', 'Sapone 🧼', 'Saponetta 🧼', 'Sapone liquido 🧼', 'Ricarica sapone liquido 🧼',
+    'Gel igienizzante mani', 'Deodorante', 'Deodorante spray', 'Deodorante roll-on', 'Rasoi 🪒', 'Lamette 🪒',
+    'Schiuma da barba', 'Gel da barba', 'Dopobarba', 'Crema depilatoria', 'Strisce depilatorie', 'Cera depilatoria',
+    'Crema idratante', 'Crema viso', 'Crema corpo', 'Crema mani', 'Burrocacao', 'Crema solare 🧴',
+    'Doposole 🧴', 'Struccante', 'Acqua micellare', 'Latte detergente', 'Tonico', 'Detergente viso',
+    'Detergente intimo', 'Assorbenti', 'Assorbenti notte', 'Salvaslip', 'Tamponi', 'Coppetta mestruale',
+    'Fazzoletti', 'Fazzoletti di carta', 'Cotone idrofilo', 'Cotton fioc', 'Dischetti struccanti',
+    'Gel per capelli', 'Lacca', 'Schiuma per capelli', 'Cera per capelli', 'Tinta per capelli', 'Pettine',
+    'Spazzola', 'Elastici per capelli', 'Forcine', 'Profumo', 'Acqua di colonia', 'Smalto 💅', 'Solvente per unghie',
+    'Lima per unghie', 'Tagliaunghie', 'Mascara', 'Fondotinta', 'Rossetto 💄', 'Matita occhi', 'Lenti a contatto',
+    'Liquido per lenti', 'Talco per piedi', 'Pannoloni', 'Traverse',
+  ],
+  salute: [
+    'Cerotti 🩹', 'Garze', 'Bende', 'Disinfettante', 'Acqua ossigenata', 'Alcol denaturato', 'Termometro 🌡️',
+    'Mascherine 😷', 'Guanti monouso 🧤', 'Paracetamolo 💊', 'Ibuprofene 💊', 'Antidolorifico 💊',
+    'Antinfiammatorio 💊', 'Sciroppo per la tosse', 'Caramelle per la gola 🍬', 'Spray nasale', 'Fermenti lattici',
+    'Vitamine 💊', 'Vitamina C 💊', 'Vitamina D 💊', 'Magnesio', 'Potassio', 'Integratori', 'Multivitaminico 💊',
+    'Pastiglie per la gola', 'Collirio', 'Soluzione fisiologica', 'Pomata', 'Crema per scottature',
+    'Repellente per zanzare 🦟', 'Dopopuntura', 'Tachipirina 💊', 'Antiacido', 'Lassativo', 'Test di gravidanza',
+    'Preservativi', 'Lubrificante', 'Ghiaccio istantaneo 🧊', 'Borsa dell\'acqua calda',
+  ],
+  casa: [
+    'Detersivo per piatti', 'Detersivo piatti a mano', 'Pastiglie lavastoviglie', 'Detersivo lavastoviglie',
+    'Brillantante', 'Sale per lavastoviglie', 'Pulitore lavastoviglie', 'Detersivo lavatrice',
+    'Detersivo liquido lavatrice', 'Detersivo in polvere', 'Capsule lavatrice', 'Detersivo per capi delicati',
+    'Detersivo per lana', 'Detersivo a mano', 'Ammorbidente', 'Smacchiatore', 'Sbiancante', 'Additivo igienizzante',
+    'Profumatore per bucato', 'Fogli acchiappacolore', 'Anticalcare lavatrice', 'Candeggina', 'Candeggina delicata',
+    'Sgrassatore', 'Anticalcare', 'Detergente bagno', 'Detergente WC 🚽', 'Tavolette WC 🚽', 'Gel WC 🚽',
+    'Disgorgante', 'Detergente pavimenti', 'Detergente per parquet', 'Detergente multiuso', 'Detergente vetri',
+    'Detergente cucina', 'Detergente forno', 'Detergente acciaio', 'Cera per mobili', 'Lucidante', 'Alcool per pulizie',
+    'Aceto per pulizie', 'Bicarbonato per pulizie', 'Igienizzante superfici', 'Salviette igienizzanti',
+    'Spugne 🧽', 'Spugne abrasive 🧽', 'Paglietta', 'Panno in microfibra', 'Panni per la polvere', 'Strofinacci',
+    'Stracci per pavimenti', 'Mocio', 'Ricambio mocio', 'Scopa 🧹', 'Paletta', 'Secchio 🪣', 'Piumino',
+    'Panni cattura polvere', 'Carta da cucina 🧻', 'Rotoloni 🧻', 'Tovaglioli', 'Tovaglioli di carta',
+    'Tovaglia di carta', 'Sacchi della spazzatura 🗑️', 'Sacchetti per l\'umido 🗑️', 'Sacchi per la differenziata 🗑️',
+    'Sacchetti per alimenti', 'Sacchetti freezer', 'Sacchetti con zip', 'Pellicola trasparente', 'Carta forno',
+    'Carta stagnola', 'Carta alluminio', 'Vaschette di alluminio', 'Contenitori per alimenti', 'Stuzzicadenti',
+    'Spiedini di legno', 'Piatti usa e getta', 'Bicchieri usa e getta', 'Posate usa e getta', 'Cannucce',
+    'Guanti 🧤', 'Guanti da cucina 🧤', 'Insetticida', 'Antizanzare 🦟', 'Piastrine antizanzare 🦟',
+    'Zampironi 🦟', 'Trappole per insetti', 'Antitarme', 'Deodorante per ambienti', 'Diffusore per ambienti',
+    'Assorbiumidità', 'Pile 🔋', 'Pile stilo AA 🔋', 'Pile ministilo AAA 🔋', 'Lampadine 💡', 'Lampadine LED 💡',
+    'Fiammiferi', 'Accendino', 'Accendigas', 'Candele 🕯️', 'Diavolina', 'Carbonella', 'Pellet', 'Nastro adesivo',
+    'Colla', 'Elastici', 'Mollette per bucato', 'Filtri per cappa', 'Filtri caffè', 'Sacchetti aspirapolvere',
+    'Lucido per scarpe 👞', 'Lacci per scarpe 👟', 'Sale per disgelo', 'Batterie per telecomando 🔋',
+  ],
+  animali: [
+    'Cibo per cani 🐶', 'Cibo umido per cani 🐶', 'Crocchette per cani 🐶', 'Cibo per gatti 🐱',
+    'Cibo umido per gatti 🐱', 'Crocchette per gatti 🐱', 'Crocchette 🐾', 'Scatolette per gatti 🐱',
+    'Scatolette per cani 🐶', 'Bustine per gatti 🐱', 'Snack per cani 🐶', 'Snack per gatti 🐱', 'Ossa per cani 🦴',
+    'Lettiera 🐱', 'Lettiera agglomerante 🐱', 'Sacchetti per cani 🐶', 'Traversine per cani 🐶', 'Antiparassitario 🐾',
+    'Shampoo per cani 🐶', 'Giochi per animali 🐾', 'Mangime per uccelli 🐦', 'Mangime per pesci 🐠',
+    'Cibo per conigli 🐰', 'Fieno 🐰', 'Cibo per criceti 🐹', 'Sabbia per gatti 🐱',
+  ],
 };

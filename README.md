@@ -4,10 +4,11 @@ Lista della spesa senza pubblicità e senza account. Solo file statici: niente b
 
 - **Home "Le mie liste"**: una card per lista con quanto manca e un'anteprima. Tocca per aprirla; ⋮ per rinominare, condividere, svuotare o eliminare.
 - **Dettaglio lista**: i prodotti sono raggruppati per reparto, nell'ordine del giro al supermercato. Tocca un prodotto per metterlo nel carrello; "⋯" per quantità, nota e reparto.
-- **Ricerca**: la barra in basso cerca in un catalogo di ~440 prodotti generici (in [catalogo.js](catalogo.js)) e in quelli che hai già usato. Se il prodotto non c'è, lo aggiungi con il nome che hai scritto e l'app prova a indovinare il reparto. A ricerca vuota trovi i reparti da sfogliare. I prodotti che compri più spesso compaiono per primi nei risultati.
+- **Ricerca**: la barra in basso cerca in un catalogo di ~1500 prodotti generici in 21 reparti (in [catalogo.js](catalogo.js)) e in quelli che hai già usato. Se il prodotto non c'è, lo aggiungi con il nome che hai scritto e l'app prova a indovinare il reparto. A ricerca vuota trovi i reparti da sfogliare. I prodotti che compri più spesso compaiono per primi nei risultati.
 - Il reparto che scegli per un prodotto viene ricordato per le volte successive.
 - **Conferme** prima di eliminare una lista, svuotarla o togliere i prodotti nel carrello; dopo, si può comunque annullare. Il singolo prodotto si toglie con "Annulla".
 - Il pulsante "condividi" manda la lista (WhatsApp ecc.).
+- Tema **chiaro, scuro o automatico** (segue il telefono): pulsante in alto nella home.
 - Funziona anche senza rete. Il tasto indietro del telefono funziona.
 
 I dati restano **sul telefono** (localStorage del browser): niente sincronizzazione tra dispositivi.
@@ -21,7 +22,7 @@ Serve HTTPS per installarla come app: tutte queste opzioni lo danno.
 - **GitHub Pages**: crea un repo, carica i file, Settings → Pages → branch `main`, cartella `/`.
 - **Cloudflare Pages**: crea un progetto "Direct upload" e carica la cartella.
 
-Il catalogo si modifica in `catalogo.js`: un prodotto per voce, separati da `|`, con un'emoji facoltativa in fondo.
+Il catalogo si modifica in `catalogo.js`: un elenco di prodotti per reparto, ognuno con un'emoji facoltativa in fondo (es. `'Mele 🍎'`). Non cambiare gli id dei reparti: le liste salvate li usano.
 
 ## Installarla sul telefono
 
