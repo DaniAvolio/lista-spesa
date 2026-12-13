@@ -135,6 +135,14 @@
   .in-lista .segno { background: var(--verde); border-color: var(--verde); color: var(--su-verde); }
   .in-lista .sotto { color: var(--verde); font-weight: 600; }
   .nuovo .nome { font-weight: 600; }
+  .passo { flex: none; display: flex; align-items: center; gap: 2px; padding-right: 8px; }
+  .passo .icona-btn { width: 36px; height: 36px; border: 1px solid var(--linea); border-radius: 50%; color: var(--verde); }
+  .passo .icona-btn svg { width: 18px; height: 18px; stroke-width: 2.5; }
+  .passo output { min-width: 28px; text-align: center; font-weight: 700; font-size: 1.05rem; }
+  .extra {
+    color: var(--verde); background: var(--verde-chiaro); border-radius: 999px; padding: 3px 10px;
+    font-weight: 700; white-space: nowrap;
+  }
 
   .sezione {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -456,16 +464,42 @@ function ricorda(v) {
   };
 }
 
-function aggiungi(l, testo, info) {
+// Dal testo scritto separa nome, quantità e misura:
+// "2 latte", "latte x2", "3x uova", "mozzarella 500 g", "acqua 6x 1,5 l".
+function analizza(testo) {
+  let t = ` ${(testo || '').trim()} `;
+  let qta = 1;
+  let nota = '';
+  const misura = t.match(/\s(\d+(?:[.,]\d+)?)\s?(kg|hg|gr|g|lt|l|ml|cl|pz|pezzi)\.?(?=\s)/i);
+  if (misura) {
+    nota = `${misura[1]} ${misura[2].toLowerCase()}`;
+    t = t.replace(misura[0], ' ');
+  }
+  const pezzi = t.match(/\s[x×]\s?(\d{1,2})(?=\s)/i) || t.match(/\s(\d{1,2})\s?[x×](?=\s)/i)
+    || t.match(/^\s(\d{1,2})\s(?=\D)/);
+  if (pezzi) {
+    qta = Math.max(1, Math.min(99, Number(pezzi[1])));
+    t = t.replace(pezzi[0], ' ');
+  }
+  return { nome: t.trim().replace(/\s+/g, ' '), qta, nota };
+}
+const descriviExtra = ({ qta = 1, nota = '' } = {}) => [qta > 1 ? `× ${qta}` : '', nota].filter(Boolean).join(' · ');
+
+function aggiungi(l, testo, info, extra = {}) {
   testo = pulisci(testo);
   if (!testo) return;
   const n = norma(testo);
   const esistente = l.voci.find((x) => norma(x.testo) === n);
-  if (esistente && !esistente.preso) {
+  const conExtra = extra.qta > 1 || !!extra.nota;
+  if (esistente && !esistente.preso && !conExtra) {
     mostraToast(`"${esistente.testo}" è già nella lista`, null, 'info');
     return;
   }
-  conAnnulla(`${testo} aggiunto`, () => {
+  const dettagli = descriviExtra(extra);
+  const messaggio = esistente && !esistente.preso
+    ? `${esistente.testo}: ${dettagli}`
+    : `${testo}${dettagli ? ` (${dettagli})` : ''} aggiunto`;
+  conAnnulla(messaggio, () => {
     let v = esistente;
     if (v) {
       v.preso = false;
@@ -473,6 +507,10 @@ function aggiungi(l, testo, info) {
       info ||= infoProdotto(testo);
       v = { id: nuovoId(), testo, cat: info.cat, icona: info.icona || null, qta: 1, nota: '', preso: false };
       l.voci.unshift(v);
+    }
+    if (conExtra) {
+      v.qta = extra.qta || 1;
+      if (extra.nota) v.nota = extra.nota;
     }
     ricorda(v);
   });
@@ -725,7 +763,9 @@ function cerca(q) {
 }
 
 function disegnaRisultati(l) {
-  const q = norma(ui.query);
+  const scritto = analizza(ui.query);
+  const q = norma(scritto.nome);
+  const extra = descriviExtra(scritto);
   const inLista = new Map(l.voci.map((v) => [norma(v.testo), v]));
   const riga = (c) => rigaRisultato(l, c, inLista);
   const parti = [];
@@ -733,7 +773,11 @@ function disegnaRisultati(l) {
   if (q) {
     const risultati = cerca(q);
     const ul = h('ul', { class: 'gruppo' });
-    if (!risultati.some((r) => r.n === q)) ul.append(rigaNuovo(l, ui.query));
+    if (extra) {
+      parti.push(h('div', { class: 'sezione' },
+        h('span', {}, 'Tocca un prodotto per aggiungerlo con'), h('span', { class: 'extra' }, extra)));
+    }
+    if (!risultati.some((r) => r.n === q)) ul.append(rigaNuovo(l, scritto.nome));
     ul.append(...risultati.map(riga));
     parti.push(ul);
   } else if (ui.filtroCat) {
@@ -763,29 +807,53 @@ function dopoScelta() {
 function rigaRisultato(l, c, inLista) {
   const v = inLista.get(c.n);
   const attiva = v && !v.preso;
-  const sotto = attiva ? 'Nella lista' + (v.qta > 1 ? ` · × ${v.qta}` : '') : catInfo(c.cat).nome;
-  return h('li', { class: 'riga' + (attiva ? ' in-lista' : '') },
+  if (attiva) return rigaInLista(l, v, c);
+  return h('li', { class: 'riga' },
     h('button', {
-      type: 'button', class: 'riga-main', 'aria-pressed': String(!!attiva),
-      'aria-label': (attiva ? 'Togli ' : 'Aggiungi ') + c.testo,
+      type: 'button', class: 'riga-main', 'aria-label': 'Aggiungi ' + c.testo,
       onclick: () => {
+        const extra = analizza(ui.query);
         dopoScelta();
-        if (attiva) togli(l, v, false);
-        else aggiungi(l, c.testo, c);
+        aggiungi(l, c.testo, c, extra);
       },
     },
     h('span', { class: 'emoji', 'aria-hidden': 'true' }, iconaDi(c)),
-    h('span', { class: 'testi' }, h('span', { class: 'nome' }, c.testo), h('span', { class: 'sotto' }, sotto)),
-    h('span', { class: 'segno', html: attiva ? I.check : I.piu })),
-    !c.catalogo && !attiva && btnIcona('x', 'Non suggerire più ' + c.testo, () =>
+    h('span', { class: 'testi' }, h('span', { class: 'nome' }, c.testo), h('span', { class: 'sotto' }, catInfo(c.cat).nome)),
+    h('span', { class: 'segno', html: I.piu })),
+    !c.catalogo && btnIcona('x', 'Non suggerire più ' + c.testo, () =>
       conAnnulla(`"${c.testo}" non verrà più suggerito`, () => { delete stato.storico[c.n]; }, 'via'), 'tenue'));
+}
+
+// Prodotto già in lista: − quantità +, tocco sulla riga = dettaglio (nota, reparto).
+function rigaInLista(l, v, c) {
+  const qta = (d) => {
+    if (v.qta + d < 1) { togli(l, v, false); return; }
+    v.qta = Math.min(99, v.qta + d);
+    salva();
+    disegna();
+  };
+  return h('li', { class: 'riga in-lista' },
+    h('button', {
+      type: 'button', class: 'riga-main', 'aria-label': `Dettagli di ${v.testo}`,
+      onclick: () => apriVoce(l, v, true),
+    },
+    h('span', { class: 'emoji', 'aria-hidden': 'true' }, iconaDi(c)),
+    h('span', { class: 'testi' }, h('span', { class: 'nome' }, v.testo),
+      h('span', { class: 'sotto' }, ['Nella lista', v.nota].filter(Boolean).join(' · ')))),
+    h('div', { class: 'passo' },
+      btnIcona(v.qta > 1 ? 'meno' : 'cestino', v.qta > 1 ? 'Diminuisci' : 'Togli ' + v.testo, () => qta(-1)),
+      h('output', { 'aria-label': 'Quantità' }, String(v.qta)),
+      btnIcona('piu', 'Aumenta', () => qta(1))));
 }
 
 function rigaNuovo(l, testo) {
   const t = pulisci(testo);
   const info = infoProdotto(t);
   return h('li', { class: 'riga nuovo' },
-    h('button', { type: 'button', class: 'riga-main', onclick: () => { dopoScelta(); aggiungi(l, t, info); } },
+    h('button', {
+      type: 'button', class: 'riga-main',
+      onclick: () => { const extra = analizza(ui.query); dopoScelta(); aggiungi(l, t, info, extra); },
+    },
       h('span', { class: 'emoji', 'aria-hidden': 'true' }, iconaDi(info)),
       h('span', { class: 'testi' }, h('span', { class: 'nome' }, `Aggiungi "${t}"`),
         h('span', { class: 'sotto' }, catInfo(info.cat).nome)),
@@ -840,9 +908,13 @@ function apriFoglio(titolo, ...contenuto) {
   el.foglioCorpo.replaceChildren(...contenuto.flat().filter(Boolean));
   el.foglio.showModal();
 }
+let dopoFoglio = null;
 function chiudiFoglio() {
   if (el.foglio.open) el.foglio.close();
   disegna();
+  const poi = dopoFoglio;
+  dopoFoglio = null;
+  poi?.();
 }
 el.foglioChiudi.addEventListener('click', chiudiFoglio);
 el.foglio.addEventListener('cancel', (e) => { e.preventDefault(); chiudiFoglio(); });
@@ -939,7 +1011,8 @@ function menuLista(l) {
 }
 
 // Dettaglio di un prodotto: nome, quantità, nota, reparto.
-function apriVoce(l, v) {
+function apriVoce(l, v, daRicerca = false) {
+  dopoFoglio = daRicerca ? () => { if (ui.cerca) el.campo.focus(); } : null;
   const nome = h('input', {
     class: 'campo', value: v.testo, maxlength: '80', 'aria-label': 'Nome del prodotto', enterkeyhint: 'done',
     oninput: () => { const t = pulisci(nome.value); if (t) { v.testo = t; salva(); } },
@@ -1052,11 +1125,11 @@ el.campo.addEventListener('input', () => {
 });
 el.modulo.addEventListener('submit', (e) => {
   e.preventDefault();
-  const testo = el.campo.value;
-  if (!pulisci(testo)) return;
-  const esatto = PER_NOME.get(norma(testo));
+  const scritto = analizza(el.campo.value);
+  if (!pulisci(scritto.nome)) return;
+  const esatto = PER_NOME.get(norma(scritto.nome));
   dopoScelta();
-  aggiungi(trovaLista(ui.listaId), esatto ? esatto.nome : testo, null);
+  aggiungi(trovaLista(ui.listaId), esatto ? esatto.nome : scritto.nome, esatto || null, scritto);
 });
 
 // Toccare un risultato non deve chiudere la tastiera mentre stai cercando.
