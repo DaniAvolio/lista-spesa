@@ -125,8 +125,23 @@
     content: ""; width: 6px; height: 11px; border: solid var(--su-verde);
     border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg);
   }
-  .presa .nome { text-decoration: line-through; color: var(--tenue); }
+  .presa .nome { color: var(--tenue); }
+  /* la barra sul nome è uno sfondo, così si può "disegnare" quando spunti */
+  .presa .barrato {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 100% 1.5px;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
   .presa .emoji { opacity: 0.5; }
+  .presa .sotto { opacity: 0.7; }
+  .spunta, .emoji, .nome { transition: color 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s; }
+  .pop .spunta { animation: spunta-pop 0.38s cubic-bezier(0.3, 1.7, 0.5, 1); }
+  .presa.pop .spunta::after { animation: segno-in 0.22s 0.08s ease-out both; }
+  .presa.pop .barrato { animation: barra 0.3s 0.05s ease-out both; }
+  @keyframes spunta-pop { 0% { scale: 0.55; } 100% { scale: 1; } }
+  @keyframes segno-in { from { opacity: 0; scale: 0.2; } }
+  @keyframes barra { from { background-size: 0 1.5px; } }
+  .in-lista.pop .passo, .in-lista.pop .sotto { animation: entra-lato 0.25s ease-out; }
+  @keyframes entra-lato { from { opacity: 0; translate: 10px 0; } }
   .segno {
     flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
     border: 1.5px solid var(--linea); color: var(--verde);
@@ -173,6 +188,13 @@
     margin: 20px 4px 6px; font-size: 0.9rem; font-weight: 650; color: var(--tenue);
   }
   .sezione:first-child { margin-top: 8px; }
+  .sezione.completa { opacity: 0.6; }
+  .sezione .fatto { color: var(--verde); }
+  .vuota.compatta { padding: 18px 24px 4px; }
+  .piede-presi {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 14px 4px 0; font-size: 0.9rem; color: var(--tenue);
+  }
   .link {
     border: 0; background: none; padding: 6px 4px; color: var(--verde); font-weight: 650; font-size: 0.95rem;
     display: inline-flex; align-items: center; gap: 2px;
@@ -297,7 +319,19 @@
   .menu-voce .ico svg { width: 22px; height: 22px; }
   .menu-voce.rosso { color: var(--rosso); }
 
-  @media (prefers-reduced-motion: reduce) { #toast { animation: none; } }
+  /* Animazioni di dialoghi e foglio */
+  dialog[open]::backdrop { animation: sfuma 0.2s ease-out; }
+  .dialogo[open] { animation: dialogo-in 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  .foglio[open] { animation: foglio-in 0.28s cubic-bezier(0.2, 0.9, 0.25, 1); }
+  @keyframes sfuma { from { opacity: 0; } }
+  @keyframes dialogo-in { from { opacity: 0; scale: 0.92; } }
+  @keyframes foglio-in { from { translate: 0 100%; } }
+  .cat, .carta { transition: scale 0.12s; }
+  .cat:active, .carta:active { scale: 0.97; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -483,12 +517,29 @@ function infoProdotto(testo, storico = stato.storico) {
     if (contiene && (!meglio || p.n.length > meglio.n.length)) meglio = p;
   }
   if (!meglio) {
-    const r = radice(n.split(' ')[0]);
-    if (r.length >= 3) meglio = PRODOTTI.find((p) => radice(p.n.split(' ')[0]) === r) || null;
+    // stessa prima parola; tra questi quello che ha più parole in comune ("detersivo piatti" → per piatti)
+    const parole = n.split(' ');
+    const r = radice(parole[0]);
+    let punti = -1;
+    if (r.length >= 3) {
+      for (const p of PRODOTTI) {
+        if (radice(p.n.split(' ')[0]) !== r) continue;
+        const pt = parole.slice(1).filter((w) => w.length >= 3 && p.n.includes(radice(w))).length;
+        if (pt > punti) { punti = pt; meglio = p; }
+      }
+    }
   }
   return meglio ? { cat: meglio.cat, icona: meglio.icona } : { cat: 'altro', icona: null };
 }
 const iconaDi = (x) => x.icona || catInfo(x.cat).icona;
+// Reparto per un testo scritto a mano: se lo conosci o è nel catalogo quello,
+// altrimenti quello del primo risultato della ricerca (es. "Kinder b" → Kinder Bueno → Dolci).
+function infoProposta(testo, primo) {
+  const n = norma(testo);
+  if (stato.storico[n]?.cat || PER_NOME.has(n)) return infoProdotto(testo);
+  primo ??= cerca(n)[0];
+  return primo ? { cat: primo.cat, icona: primo.icona || null } : infoProdotto(testo);
+}
 
 // --- Dati --------------------------------------------------------------------
 // { liste: [{ id, nome, voci: [{ id, testo, cat, icona, qta, nota, preso, presoIl }] }], storico }
@@ -588,6 +639,7 @@ function aggiungi(l, testo, info, extra = {}) {
       v.qta = extra.qta || 1;
       if (extra.nota) v.nota = extra.nota;
     }
+    ui.appena = v.id;
     ricorda(v);
   }, 'aggiunto');
 }
@@ -601,6 +653,7 @@ function togli(l, v, conToast = true) {
 function inverti(l, v) {
   v.preso = !v.preso;
   v.presoIl = Date.now();
+  ui.appena = v.id;
   salva();
   disegna();
 }
@@ -695,8 +748,10 @@ function leggiHash() {
   }
   return { listaId: null, cerca: false, filtroCat: null };
 }
+let vistaPronta = false;
 function route() {
   const r = leggiHash();
+  const vecchiaLista = ui.listaId;
   if (!r.listaId && location.hash && location.hash !== '#/') history.replaceState(history.state, '', '#/');
   const altraVista = r.listaId !== ui.listaId || r.cerca !== ui.cerca || r.filtroCat !== ui.filtroCat;
   ui.listaId = r.listaId;
@@ -707,12 +762,20 @@ function route() {
     el.campo.value = '';
     if (document.activeElement === el.campo) el.campo.blur();
   }
+  const altraLista = r.listaId !== vecchiaLista;
   if (altraVista) {
     if (el.foglio.open) el.foglio.close();
     if (el.dialogo.open) chiudiDialogo(false);
     el.contenuto.scrollTop = 0;
+    el.contenuto.dataset.vista = '';
   }
   disegna();
+  if (altraVista && vistaPronta) {
+    // home ↔ lista: entra tutta la vista, avanti da destra e indietro da sinistra; nella lista solo il contenuto
+    if (altraLista) entra(r.listaId ? el.vistaLista : el.home, r.listaId ? 24 : -24);
+    else entra(el.contenuto);
+  }
+  vistaPronta = true;
 }
 function vai(hash, extra = {}) {
   history.pushState({ app: true, ...extra }, '', hash);
@@ -742,6 +805,50 @@ function disegna() {
   el.svuotaCampo.hidden = !el.campo.value;
   if (ui.cerca) disegnaRisultati(l);
   else disegnaVoci(l);
+  ui.appena = null;
+}
+
+// --- Animazioni --------------------------------------------------------------
+const movimentoRidotto = matchMedia('(prefers-reduced-motion: reduce)');
+const anima = (elem, frames, opzioni) => {
+  if (!movimentoRidotto.matches && elem.animate) elem.animate(frames, opzioni);
+};
+// Entrata di una vista: sale e appare.
+const entra = (elem, dx = 0) => anima(elem,
+  [{ opacity: 0, transform: `translate(${dx}px, ${dx ? 0 : 10}px)` }, { opacity: 1, transform: 'none' }],
+  { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+
+// "FLIP": ricorda dove stanno righe e reparti, ridisegna, poi li fa scivolare
+// dalla vecchia alla nuova posizione (così un prodotto spuntato scende in fondo al reparto).
+function posizioni() {
+  const m = new Map();
+  for (const e of el.contenuto.querySelectorAll('[data-k]')) {
+    const t = e.getBoundingClientRect().top;
+    const g = e.parentElement.closest('[data-k]');
+    m.set(e.dataset.k, { t, g: g?.dataset.k, rel: g ? t - g.getBoundingClientRect().top : 0 });
+  }
+  return m;
+}
+function scivola(prima) {
+  if (!prima?.size) return;
+  const ora = posizioni();
+  for (const e of el.contenuto.querySelectorAll('[data-k]')) {
+    const p = prima.get(e.dataset.k);
+    const n = ora.get(e.dataset.k);
+    if (!p) {
+      if (!e.parentElement.closest('[data-k]') || prima.has(n.g)) {
+        anima(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: 'ease-out' });
+      }
+      continue;
+    }
+    // dentro un reparto conta lo spostamento rispetto al reparto (che si muove per conto suo)
+    const dy = n.g ? (p.g === n.g ? p.rel - n.rel : null) : p.t - n.t;
+    if (dy === null) anima(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: 'ease-out' });
+    else if (Math.abs(dy) > 1) {
+      anima(e, [{ transform: `translateY(${dy}px)` }, { transform: 'none' }],
+        { duration: 340, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    }
+  }
 }
 
 function disegnaHome() {
@@ -771,36 +878,41 @@ function disegnaHome() {
   })));
 }
 
-// Prodotti da prendere raggruppati per reparto, poi quelli già nel carrello.
+// Prodotti raggruppati per reparto; quelli già presi restano nel loro reparto, in fondo, barrati.
 function disegnaVoci(l) {
-  const daPrendere = l.voci.filter((v) => !v.preso);
-  const presi = l.voci.filter((v) => v.preso).sort((a, b) => (b.presoIl || 0) - (a.presoIl || 0));
+  const presi = l.voci.filter((v) => v.preso).length;
   const parti = [];
 
   if (!l.voci.length) {
     parti.push(h('div', { class: 'vuota' }, h('strong', {}, 'La lista è vuota'),
       'Tocca la ricerca qui sotto per aggiungere prodotti.'));
-  } else if (!daPrendere.length) {
-    parti.push(h('div', { class: 'vuota' }, h('strong', {}, 'Hai preso tutto 🎉')));
-  } else {
-    for (const [id] of CATEGORIE) {
-      const voci = daPrendere.filter((v) => catInfo(v.cat).id === id);
-      if (!voci.length) continue;
-      const c = catInfo(id);
-      parti.push(
-        h('div', { class: 'sezione' }, h('span', {}, `${c.icona}  ${c.nome}`), h('span', {}, String(voci.length))),
-        h('ul', { class: 'gruppo' }, voci.map((v) => rigaVoce(l, v))));
-    }
+  } else if (presi === l.voci.length) {
+    parti.push(h('div', { class: 'vuota compatta', 'data-k': 'tutto' }, h('strong', {}, 'Hai preso tutto 🎉')));
   }
 
-  if (presi.length) {
+  for (const [id] of CATEGORIE) {
+    const voci = l.voci.filter((v) => catInfo(v.cat).id === id);
+    if (!voci.length) continue;
+    const c = catInfo(id);
+    const mancano = voci.filter((v) => !v.preso);
+    const ordinate = [...mancano, ...voci.filter((v) => v.preso).sort((a, b) => (a.presoIl || 0) - (b.presoIl || 0))];
     parti.push(
-      h('div', { class: 'sezione' },
-        h('span', {}, `🛒  Nel carrello · ${presi.length}`),
-        h('button', { type: 'button', class: 'link', onclick: () => rimuoviPresi(l, presi.length) }, 'Rimuovi')),
-      h('ul', { class: 'gruppo' }, presi.map((v) => rigaVoce(l, v))));
+      h('div', { class: 'sezione' + (mancano.length ? '' : ' completa'), 'data-k': 's:' + id },
+        h('span', {}, `${c.icona}  ${c.nome}`),
+        mancano.length ? h('span', {}, String(mancano.length)) : h('span', { class: 'fatto', 'aria-label': 'Preso tutto' }, '✓')),
+      h('ul', { class: 'gruppo', 'data-k': 'g:' + id }, ordinate.map((v) => rigaVoce(l, v))));
   }
+
+  if (presi) {
+    parti.push(h('div', { class: 'piede-presi', 'data-k': 'piede' },
+      h('span', {}, `🛒  ${plurale(presi, 'nel carrello', 'nel carrello')}`),
+      h('button', { type: 'button', class: 'link', onclick: () => rimuoviPresi(l, presi) }, 'Togli i presi')));
+  }
+  const stessa = el.contenuto.dataset.vista === 'lista:' + l.id;
+  const prima = stessa ? posizioni() : null;
   el.contenuto.replaceChildren(...parti);
+  el.contenuto.dataset.vista = 'lista:' + l.id;
+  scivola(prima);
 }
 
 function rigaVoce(l, v) {
@@ -815,8 +927,11 @@ function rigaVoce(l, v) {
       type: 'button', class: 'riga-main', 'aria-label': 'Dettagli di ' + v.testo, onclick: () => apriVoce(l, v),
     },
     h('span', { class: 'emoji', 'aria-hidden': 'true' }, iconaDi(v)),
-    h('span', { class: 'testi' }, h('span', { class: 'nome' }, v.testo), sotto && h('span', { class: 'sotto' }, sotto))));
-  const li = h('li', { class: 'riga scorre' + (v.preso ? ' presa' : '') },
+    h('span', { class: 'testi' }, h('span', { class: 'nome' }, h('span', { class: 'barrato' }, v.testo)),
+      sotto && h('span', { class: 'sotto' }, sotto))));
+  const li = h('li', {
+    class: 'riga scorre' + (v.preso ? ' presa' : '') + (ui.appena === v.id ? ' pop' : ''), 'data-k': 'v:' + v.id,
+  },
     h('div', { class: 'via', 'aria-hidden': 'true', html: I.cestino }), fronte);
   scorriPerTogliere(li, fronte, () => togli(l, v));
   return li;
@@ -916,7 +1031,7 @@ function disegnaRisultati(l) {
       parti.push(h('div', { class: 'sezione' },
         h('span', {}, 'Tocca un prodotto per aggiungerlo con'), h('span', { class: 'extra' }, extra)));
     }
-    if (!risultati.some((r) => r.n === q)) ul.append(rigaNuovo(l, scritto.nome));
+    if (!risultati.some((r) => r.n === q)) ul.append(rigaNuovo(l, scritto.nome, risultati[0]));
     ul.append(...risultati.map(riga));
     parti.push(ul);
   } else if (ui.filtroCat) {
@@ -937,6 +1052,7 @@ function disegnaRisultati(l) {
           h('span', { class: 'emoji', 'aria-hidden': 'true' }, icona), nome))));
   }
   el.contenuto.replaceChildren(...parti);
+  el.contenuto.dataset.vista = 'cerca';
 }
 
 function dopoScelta() {
@@ -981,7 +1097,7 @@ function rigaInLista(l, v, c) {
     salva();
     disegna();
   };
-  return h('li', { class: 'riga in-lista' },
+  return h('li', { class: 'riga in-lista' + (ui.appena === v.id ? ' pop' : '') },
     h('button', {
       type: 'button', class: 'riga-main', 'aria-label': `Dettagli di ${v.testo}`,
       onclick: () => apriVoce(l, v, true),
@@ -995,9 +1111,9 @@ function rigaInLista(l, v, c) {
       btnIcona('piu', 'Aumenta', () => qta(1))));
 }
 
-function rigaNuovo(l, testo) {
+function rigaNuovo(l, testo, primo) {
   const t = pulisci(testo);
-  const info = infoProdotto(t);
+  const info = infoProposta(t, primo);
   return h('li', { class: 'riga nuovo' },
     h('div', { class: 'riga-main statica' },
       h('span', { class: 'emoji', 'aria-hidden': 'true' }, iconaDi(info)),
@@ -1152,6 +1268,7 @@ function menuLista(l) {
   apriFoglio(l.nome, h('ul', { class: 'gruppo' },
     voce('matita', 'Rinomina', () => rinomina(l)),
     voce('condividi', 'Condividi', () => condividi(l), '', !daPrendere),
+    voce('check', 'Togli i presi', () => rimuoviPresi(l, l.voci.filter((v) => v.preso).length), '', !l.voci.some((v) => v.preso)),
     voce('svuota', 'Svuota lista', () => svuota(l), '', !l.voci.length),
     voce('cestino', 'Elimina lista', () => elimina(l), 'rosso')));
 }
@@ -1379,8 +1496,9 @@ function aggiungiScritto() {
   const scritto = analizza(el.campo.value);
   if (!pulisci(scritto.nome)) return false;
   const esatto = PER_NOME.get(norma(scritto.nome));
+  const info = esatto || infoProposta(scritto.nome);
   dopoScelta();
-  aggiungi(trovaLista(ui.listaId), esatto ? esatto.nome : scritto.nome, esatto || null, scritto);
+  aggiungi(trovaLista(ui.listaId), esatto ? esatto.nome : scritto.nome, info, scritto);
   return true;
 }
 el.modulo.addEventListener('submit', (e) => {
