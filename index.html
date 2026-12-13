@@ -146,6 +146,13 @@
   }
   .scorre.oltre .via { background: var(--rosso); color: var(--su-rosso); }
   .scorre .via svg { width: 24px; height: 24px; }
+  .riga-main.statica { cursor: default; }
+  .riga-main.statica:active { background: none; }
+  .piu-btn {
+    flex: none; align-self: stretch; width: 64px; border: 0; background: none; padding: 0;
+    display: grid; place-items: center;
+  }
+  .piu-btn:active .segno { background: var(--verde); border-color: var(--verde); color: var(--su-verde); }
   .passo { flex: none; display: flex; align-items: center; gap: 2px; padding-right: 8px; }
   .passo .icona-btn { width: 36px; height: 36px; border: 1px solid var(--linea); border-radius: 50%; color: var(--verde); }
   .passo .icona-btn svg { width: 18px; height: 18px; stroke-width: 2.5; }
@@ -941,20 +948,22 @@ function rigaRisultato(l, c, inLista) {
   const attiva = v && !v.preso;
   if (attiva) return rigaInLista(l, v, c);
   return h('li', { class: 'riga' },
-    h('button', {
-      type: 'button', class: 'riga-main', 'aria-label': 'Aggiungi ' + c.testo,
-      onclick: () => {
-        const extra = analizza(ui.query);
-        tieniNome(extra);
-        aggiungi(l, c.testo, c, extra);
-      },
-    },
-    h('span', { class: 'emoji', 'aria-hidden': 'true' }, iconaDi(c)),
-    h('span', { class: 'testi' }, h('span', { class: 'nome' }, c.testo), h('span', { class: 'sotto' }, catInfo(c.cat).nome)),
-    h('span', { class: 'segno', html: I.piu })),
+    h('div', { class: 'riga-main statica' },
+      h('span', { class: 'emoji', 'aria-hidden': 'true' }, iconaDi(c)),
+      h('span', { class: 'testi' }, h('span', { class: 'nome' }, c.testo), h('span', { class: 'sotto' }, catInfo(c.cat).nome))),
     !c.catalogo && btnIcona('x', 'Non suggerire più ' + c.testo, () =>
-      conAnnulla(`"${c.testo}" non verrà più suggerito`, () => { delete stato.storico[c.n]; }, 'via'), 'tenue'));
+      conAnnulla(`"${c.testo}" non verrà più suggerito`, () => { delete stato.storico[c.n]; }, 'via'), 'tenue'),
+    btnPiu('Aggiungi ' + c.testo, () => {
+      const extra = analizza(ui.query);
+      tieniNome(extra);
+      aggiungi(l, c.testo, c, extra);
+    }));
 }
+
+// Il "+" che aggiunge: solo lui, con un'area di tocco comoda sul lato destro della riga.
+const btnPiu = (etichetta, onclick) => h('button', {
+  type: 'button', class: 'piu-btn', 'aria-label': etichetta, title: etichetta, onclick,
+}, h('span', { class: 'segno', html: I.piu }));
 
 // Prodotto già in lista: − quantità +, tocco sulla riga = dettaglio (nota, reparto).
 function rigaInLista(l, v, c) {
@@ -982,14 +991,11 @@ function rigaNuovo(l, testo) {
   const t = pulisci(testo);
   const info = infoProdotto(t);
   return h('li', { class: 'riga nuovo' },
-    h('button', {
-      type: 'button', class: 'riga-main',
-      onclick: () => { const extra = analizza(ui.query); tieniNome(extra); aggiungi(l, t, info, extra); },
-    },
+    h('div', { class: 'riga-main statica' },
       h('span', { class: 'emoji', 'aria-hidden': 'true' }, iconaDi(info)),
       h('span', { class: 'testi' }, h('span', { class: 'nome' }, `Aggiungi "${t}"`),
-        h('span', { class: 'sotto' }, catInfo(info.cat).nome)),
-      h('span', { class: 'segno', html: I.piu })));
+        h('span', { class: 'sotto' }, catInfo(info.cat).nome))),
+    btnPiu(`Aggiungi "${t}"`, () => { const extra = analizza(ui.query); tieniNome(extra); aggiungi(l, t, info, extra); }));
 }
 
 // --- Dialoghi ----------------------------------------------------------------
