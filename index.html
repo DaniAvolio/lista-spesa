@@ -1110,6 +1110,8 @@ el.condividi.addEventListener('click', () => condividi(trovaLista(ui.listaId)));
 el.menu.addEventListener('click', () => menuLista(trovaLista(ui.listaId)));
 // "Fine" esce dalla ricerca anche da dentro un reparto (due passi indietro).
 el.fine.addEventListener('click', () => {
+  // Se c'è ancora qualcosa di scritto, lo aggiunge prima di chiudere.
+  aggiungiScritto();
   if (ui.filtroCat && history.state?.sopraRicerca) history.go(-2);
   else if (ui.filtroCat) { history.replaceState(null, '', '#/l/' + ui.listaId); route(); }
   else indietro('#/l/' + ui.listaId);
@@ -1123,13 +1125,25 @@ el.campo.addEventListener('input', () => {
   disegna();
   el.contenuto.scrollTop = 0;
 });
-el.modulo.addEventListener('submit', (e) => {
-  e.preventDefault();
+// Aggiunge quello che è scritto nel campo (anche se non è nel catalogo).
+function aggiungiScritto() {
   const scritto = analizza(el.campo.value);
-  if (!pulisci(scritto.nome)) return;
+  if (!pulisci(scritto.nome)) return false;
   const esatto = PER_NOME.get(norma(scritto.nome));
   dopoScelta();
   aggiungi(trovaLista(ui.listaId), esatto ? esatto.nome : scritto.nome, esatto || null, scritto);
+  return true;
+}
+el.modulo.addEventListener('submit', (e) => {
+  e.preventDefault();
+  aggiungiScritto();
+});
+// Il tasto ✓/Invio della tastiera: gestito direttamente, senza contare sull'invio del modulo.
+el.campo.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.keyCode !== 13) return;
+  if (e.isComposing) return;
+  e.preventDefault();
+  aggiungiScritto();
 });
 
 // Toccare un risultato non deve chiudere la tastiera mentre stai cercando.
