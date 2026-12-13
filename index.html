@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spesa</title>
+<meta name="description" content="Lista della spesa semplice, senza pubblicità">
+<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15181c" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spesa">
+<style>
+  :root {
+    --fondo: #f6f4ef; --carta: #ffffff; --testo: #1d2125; --tenue: #636970;
+    --linea: #e4e0d8; --verde: #2f7d4f; --su-verde: #ffffff; --verde-chiaro: #e3f0e7;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #15181c; --carta: #1f2328; --testo: #eceae4; --tenue: #9aa0a6;
+      --linea: #2e333a; --verde: #5fbf86; --su-verde: #0f2418; --verde-chiaro: #1f3a2a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--testo); }
+  body {
+    display: flex; flex-direction: column; max-width: 600px; margin: 0 auto;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  header {
+    display: flex; align-items: center; gap: 4px;
+    padding: calc(10px + env(safe-area-inset-top)) 8px 6px 18px;
+  }
+  h1 { flex: 1; margin: 0; font-size: 1.6rem; letter-spacing: -0.01em; }
+  #conta { margin-left: 8px; font-size: 1rem; font-weight: 500; color: var(--tenue); }
+  .icona-btn {
+    width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent;
+    display: grid; place-items: center; flex: none;
+  }
+  .icona-btn:active { background: var(--linea); }
+  .icona-btn svg { width: 22px; height: 22px; }
+  .icona-btn:disabled { opacity: 0.35; cursor: default; }
+  svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  main { flex: 1; overflow-y: auto; padding: 4px 12px 20px; }
+  ul {
+    list-style: none; margin: 0; padding: 0; background: var(--carta);
+    border: 1px solid var(--linea); border-radius: 14px; overflow: hidden;
+  }
+  li { display: flex; align-items: center; min-height: 54px; border-top: 1px solid var(--linea); }
+  li:first-child { border-top: 0; }
+  .voce {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px;
+    padding: 12px 4px 12px 14px; border: 0; background: none; text-align: left; font-size: 1.06rem;
+  }
+  .voce span { overflow-wrap: anywhere; }
+  .spunta {
+    flex: none; width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid var(--tenue); display: grid; place-items: center;
+  }
+  .presa .spunta { background: var(--verde); border-color: var(--verde); }
+  .presa .spunta::after {
+    content: ""; width: 6px; height: 11px; border: solid var(--su-verde);
+    border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg);
+  }
+  .presa .voce span { text-decoration: line-through; color: var(--tenue); }
+  .togli { color: var(--tenue); }
+  .togli svg { width: 18px; height: 18px; }
+  .lampo { animation: lampo 0.9s ease-out; }
+  @keyframes lampo { from { background: var(--verde-chiaro); } }
+
+  .sezione {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 22px 4px 6px; font-size: 0.82rem; font-weight: 600; color: var(--tenue);
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .link {
+    border: 0; background: none; padding: 8px; color: var(--verde); font-weight: 600;
+    text-transform: none; letter-spacing: 0; font-size: 0.95rem;
+  }
+  .vuota { text-align: center; color: var(--tenue); padding: 56px 24px; line-height: 1.5; }
+  .vuota strong { display: block; color: var(--testo); font-size: 1.1rem; margin-bottom: 4px; }
+
+  .barra {
+    position: relative; background: var(--carta); border-top: 1px solid var(--linea);
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+  .titolo-sugg { font-size: 0.78rem; color: var(--tenue); margin: 2px 2px 6px; }
+  .titolo-sugg:empty, #suggerimenti:empty { display: none; }
+  #suggerimenti {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none;
+  }
+  #suggerimenti::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; display: flex; align-items: center; border: 1px solid var(--linea);
+    border-radius: 999px; background: var(--fondo); max-width: 70vw;
+  }
+  .chip button { border: 0; background: none; }
+  .chip .usa {
+    padding: 8px 2px 8px 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .chip .usa b { color: var(--verde); margin-right: 4px; }
+  .chip .dimentica { padding: 8px 11px 8px 7px; color: var(--tenue); font-size: 0.9rem; }
+  form { display: flex; gap: 8px; }
+  input {
+    flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 12px 14px;
+    border-radius: 12px; border: 1px solid var(--linea); background: var(--fondo); color: inherit;
+  }
+  input:focus { outline: 2px solid var(--verde); outline-offset: -1px; }
+  .aggiungi {
+    flex: none; width: 50px; border: 0; border-radius: 12px;
+    background: var(--verde); color: var(--su-verde); display: grid; place-items: center;
+  }
+  .aggiungi svg { width: 24px; height: 24px; stroke-width: 2.5; }
+
+  #toast {
+    position: absolute; left: 12px; right: 12px; bottom: calc(100% + 10px);
+    display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px;
+    border-radius: 12px; background: var(--testo); color: var(--fondo);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); animation: entra 0.2s ease-out;
+  }
+  #toast[hidden] { display: none; }
+  #toast span { flex: 1; }
+  #toast button { border: 0; background: none; color: inherit; font-weight: 700; padding: 8px 10px; }
+  @keyframes entra { from { opacity: 0; transform: translateY(8px); } }
+  @media (prefers-reduced-motion: reduce) { .lampo, #toast { animation: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Spesa<span id="conta"></span></h1>
+  <button class="icona-btn" id="condividi" type="button" aria-label="Condividi la lista" title="Condividi">
+    <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+  </button>
+  <button class="icona-btn" id="svuota" type="button" aria-label="Svuota la lista" title="Svuota la lista">
+    <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+  </button>
+</header>
+
+<main id="lista" aria-live="polite"></main>
+
+<div class="barra">
+  <div id="toast" role="status" hidden></div>
+  <p class="titolo-sugg" id="titoloSugg"></p>
+  <div id="suggerimenti"></div>
+  <form id="modulo" autocomplete="off">
+    <input id="campo" type="text" enterkeyhint="done" maxlength="80"
+           placeholder="Aggiungi un prodotto…" aria-label="Prodotto da aggiungere">
+    <button class="aggiungi" type="submit" aria-label="Aggiungi">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </form>
+</div>
+
+<script>
+'use strict';
+const CHIAVE = 'lista-spesa-v1';
+const $ = (id) => document.getElementById(id);
+const el = {
+  lista: $('lista'), conta: $('conta'), campo: $('campo'), modulo: $('modulo'),
+  sugg: $('suggerimenti'), titoloSugg: $('titoloSugg'), toast: $('toast'),
+  condividi: $('condividi'), svuota: $('svuota'),
+};
+
+let stato = carica();
+
+function carica() {
+  try {
+    const s = JSON.parse(localStorage.getItem(CHIAVE));
+    if (s && Array.isArray(s.voci)) return { voci: s.voci, storico: s.storico || {} };
+  } catch {}
+  return { voci: [], storico: {} };
+}
+function salva() {
+  localStorage.setItem(CHIAVE, JSON.stringify(stato));
+}
+
+const norma = (t) => t.trim().toLocaleLowerCase('it').normalize('NFD')
+  .replace(/\p{Diacritic}/gu, '').replace(/\s+/g, ' ');
+const pulisci = (t) => {
+  const s = t.trim().replace(/\s+/g, ' ');
+  return s.charAt(0).toLocaleUpperCase('it') + s.slice(1);
+};
+const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+function aggiungi(testo) {
+  testo = pulisci(testo);
+  if (!testo) return;
+  const n = norma(testo);
+  let voce = stato.voci.find((v) => norma(v.testo) === n);
+  if (voce) {
+    voce.preso = false;
+  } else {
+    voce = { id: nuovoId(), testo, preso: false };
+    stato.voci.unshift(voce);
+  }
+  const prima = stato.storico[n];
+  stato.storico[n] = { testo, conta: (prima?.conta || 0) + 1, ultimo: Date.now() };
+  salva();
+  disegna(voce.id);
+}
+
+function inverti(id) {
+  const v = stato.voci.find((x) => x.id === id);
+  if (!v) return;
+  v.preso = !v.preso;
+  v.presoIl = Date.now();
+  salva();
+  disegna();
+}
+
+// Esegue un'azione che si può annullare dal toast.
+function conAnnulla(messaggio, azione) {
+  const prima = JSON.stringify(stato);
+  azione();
+  salva();
+  disegna();
+  mostraToast(messaggio, () => {
+    stato = JSON.parse(prima);
+    salva();
+    disegna();
+  });
+}
+
+let timerToast;
+function mostraToast(messaggio, annulla) {
+  const testo = document.createElement('span');
+  testo.textContent = messaggio;
+  el.toast.replaceChildren(testo);
+  if (annulla) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Annulla';
+    b.addEventListener('click', () => { annulla(); nascondiToast(); });
+    el.toast.append(b);
+  }
+  el.toast.hidden = false;
+  clearTimeout(timerToast);
+  timerToast = setTimeout(nascondiToast, 5000);
+}
+function nascondiToast() { el.toast.hidden = true; }
+
+const ICONA_X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+
+function rigaVoce(v, daEvidenziare) {
+  const li = document.createElement('li');
+  if (v.preso) li.className = 'presa';
+  if (v.id === daEvidenziare) li.classList.add('lampo');
+
+  const voce = document.createElement('button');
+  voce.type = 'button';
+  voce.className = 'voce';
+  voce.setAttribute('role', 'checkbox');
+  voce.setAttribute('aria-checked', String(!!v.preso));
+  const spunta = document.createElement('i');
+  spunta.className = 'spunta';
+  const nome = document.createElement('span');
+  nome.textContent = v.testo;
+  voce.append(spunta, nome);
+  voce.addEventListener('click', () => inverti(v.id));
+
+  const togli = document.createElement('button');
+  togli.type = 'button';
+  togli.className = 'icona-btn togli';
+  togli.setAttribute('aria-label', 'Togli ' + v.testo);
+  togli.innerHTML = ICONA_X;
+  togli.addEventListener('click', () =>
+    conAnnulla(`"${v.testo}" tolto`, () => {
+      stato.voci = stato.voci.filter((x) => x.id !== v.id);
+    }));
+
+  li.append(voce, togli);
+  return li;
+}
+
+function disegna(daEvidenziare) {
+  const daPrendere = stato.voci.filter((v) => !v.preso);
+  const presi = stato.voci.filter((v) => v.preso)
+    .sort((a, b) => (b.presoIl || 0) - (a.presoIl || 0));
+
+  el.conta.textContent = daPrendere.length ? String(daPrendere.length) : '';
+  document.title = daPrendere.length ? `Spesa (${daPrendere.length})` : 'Spesa';
+  el.svuota.disabled = stato.voci.length === 0;
+  el.condividi.disabled = daPrendere.length === 0;
+
+  const parti = [];
+  if (stato.voci.length === 0) {
+    const vuota = document.createElement('div');
+    vuota.className = 'vuota';
+    vuota.innerHTML = '<strong>La lista è vuota</strong>Scrivi qui sotto cosa ti serve.';
+    parti.push(vuota);
+  } else if (daPrendere.length === 0) {
+    const fatto = document.createElement('div');
+    fatto.className = 'vuota';
+    fatto.innerHTML = '<strong>Hai preso tutto</strong>';
+    parti.push(fatto);
+  } else {
+    const ul = document.createElement('ul');
+    daPrendere.forEach((v) => ul.append(rigaVoce(v, daEvidenziare)));
+    parti.push(ul);
+  }
+
+  if (presi.length) {
+    const testa = document.createElement('div');
+    testa.className = 'sezione';
+    const t = document.createElement('span');
+    t.textContent = `Nel carrello · ${presi.length}`;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'link';
+    b.textContent = 'Rimuovi';
+    b.addEventListener('click', () =>
+      conAnnulla(presi.length === 1 ? '1 prodotto rimosso' : `${presi.length} prodotti rimossi`,
+        () => { stato.voci = stato.voci.filter((v) => !v.preso); }));
+    testa.append(t, b);
+    const ul = document.createElement('ul');
+    presi.forEach((v) => ul.append(rigaVoce(v, daEvidenziare)));
+    parti.push(testa, ul);
+  }
+
+  el.lista.replaceChildren(...parti);
+  disegnaSuggerimenti();
+}
+
+// Suggerimenti: i prodotti già comprati, i più frequenti per primi;
+// mentre scrivi, quelli che corrispondono.
+function disegnaSuggerimenti() {
+  const inLista = new Set(stato.voci.map((v) => norma(v.testo)));
+  const q = norma(el.campo.value);
+  let voci = Object.entries(stato.storico).filter(([n]) => !inLista.has(n));
+
+  if (q) {
+    voci = voci.filter(([n]) => n.includes(q))
+      .sort(([a, x], [b, y]) =>
+        (b.startsWith(q) - a.startsWith(q)) || (y.conta - x.conta) || (y.ultimo - x.ultimo))
+      .slice(0, 8);
+    el.titoloSugg.textContent = '';
+  } else {
+    voci = voci.sort(([, x], [, y]) => (y.conta - x.conta) || (y.ultimo - x.ultimo)).slice(0, 20);
+    el.titoloSugg.textContent = voci.length ? 'Compri spesso' : '';
+  }
+
+  el.sugg.replaceChildren(...voci.map(([n, info]) => {
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    const usa = document.createElement('button');
+    usa.type = 'button';
+    usa.className = 'usa';
+    usa.innerHTML = '<b>+</b>';
+    usa.append(info.testo);
+    usa.setAttribute('aria-label', 'Aggiungi ' + info.testo);
+    usa.addEventListener('click', () => {
+      el.campo.value = '';
+      aggiungi(info.testo);
+    });
+    const dimentica = document.createElement('button');
+    dimentica.type = 'button';
+    dimentica.className = 'dimentica';
+    dimentica.textContent = '✕';
+    dimentica.setAttribute('aria-label', 'Non suggerire più ' + info.testo);
+    dimentica.addEventListener('click', () =>
+      conAnnulla(`"${info.testo}" non verrà più suggerito`, () => { delete stato.storico[n]; }));
+    chip.append(usa, dimentica);
+    return chip;
+  }));
+}
+
+el.modulo.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const testo = el.campo.value;
+  el.campo.value = '';
+  aggiungi(testo);
+});
+el.campo.addEventListener('input', disegnaSuggerimenti);
+
+// Toccare un suggerimento o "+" non deve chiudere la tastiera.
+for (const zona of [el.sugg, el.modulo]) {
+  zona.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button') && document.activeElement === el.campo) e.preventDefault();
+  });
+}
+
+el.svuota.addEventListener('click', () =>
+  conAnnulla('Lista svuotata', () => { stato.voci = []; }));
+
+el.condividi.addEventListener('click', async () => {
+  const righe = stato.voci.filter((v) => !v.preso).map((v) => '• ' + v.testo);
+  const testo = 'Lista della spesa:\n' + righe.join('\n');
+  try {
+    if (navigator.share) {
+      await navigator.share({ text: testo });
+    } else {
+      await navigator.clipboard.writeText(testo);
+      mostraToast('Lista copiata');
+    }
+  } catch (err) {
+    if (err?.name !== 'AbortError') mostraToast('Non sono riuscito a condividere');
+  }
+});
+
+// Un'altra scheda aperta ha cambiato la lista.
+window.addEventListener('storage', (e) => {
+  if (e.key === CHIAVE) { stato = carica(); disegna(); }
+});
+
+disegna();
+
+navigator.storage?.persist?.();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
