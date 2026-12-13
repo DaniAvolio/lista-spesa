@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Spesa</title>
 <meta name="description" content="Liste della spesa semplici, senza pubblicità">
 <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
@@ -29,7 +29,7 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--testo); }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fondo); color: var(--testo); }
   body {
     max-width: 640px; margin: 0 auto;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -39,7 +39,7 @@
   button:disabled { opacity: 0.35; cursor: default; }
   svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-  .vista { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  .vista { display: flex; flex-direction: column; height: 100%; }
   header {
     display: flex; align-items: center; gap: 2px; min-height: 56px;
     padding: calc(8px + env(safe-area-inset-top)) 6px 4px;
