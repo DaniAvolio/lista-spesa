@@ -486,21 +486,24 @@ function nascondiToast() {
   el.toast.hidden = true;
 }
 
-// --- Navigazione (#/ = home, #/l/ID = lista, #/l/ID/aggiungi = ricerca) -----
+// --- Navigazione -------------------------------------------------------------
+// #/ = home · #/l/ID = lista · #/l/ID/aggiungi = ricerca · #/l/ID/aggiungi/REPARTO = un reparto
 function leggiHash() {
-  const m = location.hash.match(/^#\/l\/([^/]+)(\/aggiungi)?$/);
-  if (m && trovaLista(m[1])) return { listaId: m[1], cerca: !!m[2] };
-  return { listaId: null, cerca: false };
+  const m = location.hash.match(/^#\/l\/([^/]+)(\/aggiungi(?:\/([a-z]+))?)?$/);
+  if (m && trovaLista(m[1])) {
+    return { listaId: m[1], cerca: !!m[2], filtroCat: CAT.has(m[3]) ? m[3] : null };
+  }
+  return { listaId: null, cerca: false, filtroCat: null };
 }
 function route() {
   const r = leggiHash();
   if (!r.listaId && location.hash && location.hash !== '#/') history.replaceState(history.state, '', '#/');
-  const altraVista = r.listaId !== ui.listaId || r.cerca !== ui.cerca;
+  const altraVista = r.listaId !== ui.listaId || r.cerca !== ui.cerca || r.filtroCat !== ui.filtroCat;
   ui.listaId = r.listaId;
   ui.cerca = r.cerca;
+  ui.filtroCat = r.filtroCat;
   if (!r.cerca) {
     ui.query = '';
-    ui.filtroCat = null;
     el.campo.value = '';
     if (document.activeElement === el.campo) el.campo.blur();
   }
@@ -511,8 +514,8 @@ function route() {
   }
   disegna();
 }
-function vai(hash) {
-  history.pushState({ app: true }, '', hash);
+function vai(hash, extra = {}) {
+  history.pushState({ app: true, ...extra }, '', hash);
   route();
 }
 // Torna indietro nella cronologia dell'app, o va a "fallback" se si è entrati da un link diretto.
@@ -656,7 +659,7 @@ function disegnaRisultati(l) {
     const elenco = candidati().filter((x) => x.cat === c.id).sort((a, b) => a.n.localeCompare(b.n, 'it'));
     parti.push(
       h('div', { class: 'sezione' },
-        h('button', { type: 'button', class: 'link', onclick: () => { ui.filtroCat = null; disegna(); } },
+        h('button', { type: 'button', class: 'link', onclick: () => indietro(`#/l/${l.id}/aggiungi`) },
           h('span', { html: I.sinistra }), 'Categorie'),
         h('span', {}, `${c.icona}  ${c.nome}`)),
       elenco.length ? h('ul', { class: 'gruppo' }, elenco.map(riga))
@@ -670,7 +673,7 @@ function disegnaRisultati(l) {
     }
     parti.push(h('div', { class: 'sezione' }, h('span', {}, 'Sfoglia per reparto')),
       h('div', { class: 'griglia-cat' }, CATEGORIE.map(([id, nome, icona]) =>
-        h('button', { type: 'button', class: 'cat', onclick: () => { ui.filtroCat = id; disegna(); el.contenuto.scrollTop = 0; } },
+        h('button', { type: 'button', class: 'cat', onclick: () => vai(`#/l/${l.id}/aggiungi/${id}`, { sopraRicerca: !!history.state?.app }) },
           h('span', { class: 'emoji', 'aria-hidden': 'true' }, icona), nome))));
   }
   el.contenuto.replaceChildren(...parti);
@@ -910,20 +913,25 @@ function apriVoce(l, v) {
 // --- Eventi ------------------------------------------------------------------
 el.nuovaLista.addEventListener('click', nuovaLista);
 el.indietro.addEventListener('click', () => {
-  if (ui.cerca) indietro('#/l/' + ui.listaId);
+  if (ui.filtroCat) indietro(`#/l/${ui.listaId}/aggiungi`);
+  else if (ui.cerca) indietro('#/l/' + ui.listaId);
   else indietro('#/');
 });
 el.titolo.addEventListener('click', () => rinomina(trovaLista(ui.listaId)));
 el.condividi.addEventListener('click', () => condividi(trovaLista(ui.listaId)));
 el.menu.addEventListener('click', () => menuLista(trovaLista(ui.listaId)));
-el.fine.addEventListener('click', () => indietro('#/l/' + ui.listaId));
+// "Fine" esce dalla ricerca anche da dentro un reparto (due passi indietro).
+el.fine.addEventListener('click', () => {
+  if (ui.filtroCat && history.state?.sopraRicerca) history.go(-2);
+  else if (ui.filtroCat) { history.replaceState(null, '', '#/l/' + ui.listaId); route(); }
+  else indietro('#/l/' + ui.listaId);
+});
 
 el.campo.addEventListener('focus', () => {
   if (!ui.cerca) vai(`#/l/${ui.listaId}/aggiungi`);
 });
 el.campo.addEventListener('input', () => {
   ui.query = el.campo.value;
-  if (ui.query) ui.filtroCat = null;
   el.contenuto.scrollTop = 0;
   disegna();
 });
