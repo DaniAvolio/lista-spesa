@@ -581,7 +581,8 @@ function infoProdotto(testo, storico = stato.storico) {
 }
 const SURGELATO = /(^| )surgelat/;
 const PAROLE_VUOTE = new Set(['per', 'il', 'lo', 'la', 'le', 'gli', 'di', 'da', 'del', 'della', 'dei', 'con', 'al', 'alla', 'ai', 'e', 'o', 'in', 'a', 'un', 'una', 'tipi', 'tipo']);
-const iconaDi = (x) => x.icona || catInfo(x.cat).icona;
+// Icona: quella del prodotto, poi quella del catalogo (anche se aggiunto prima che l'avesse), poi quella del reparto.
+const iconaDi = (x) => x.icona || (x.testo && PER_NOME.get(norma(x.testo))?.icona) || catInfo(x.cat).icona;
 // Reparto per un testo scritto a mano: se lo conosci o è nel catalogo quello,
 // altrimenti quello del primo risultato della ricerca (es. "Kinder b" → Kinder Bueno → Dolci).
 function infoProposta(testo, primo) {
