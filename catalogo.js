@@ -244,7 +244,7 @@ const CATALOGO = {
     'Ovetti di cioccolato 🥚', 'Uova di Pasqua 🥚', 'Caramelle 🍬', 'Caramelle gommose 🍬', 'Caramelle alla menta 🍬',
     'Caramelle senza zucchero 🍬', 'Liquirizia', 'Gomme da masticare', 'Mentine', 'Lecca lecca 🍭',
     'Marshmallow', 'Patatine 🍟', 'Patatine classiche 🍟', 'Patatine paprika 🍟', 'Patatine al formaggio 🍟',
-    'Patatine light 🍟', 'Chips di mais 🌽', 'Nachos 🌽', 'Tortilla chips 🌽', 'Pop corn 🍿', 'Mais per pop corn 🍿',
+    'Patatine light 🍟', 'Chips di mais 🌽', 'Nachos 🌽', 'Tortilla chips 🌽', 'Pop corn 🍿', 'Popcorn 🍿', 'Mais per pop corn 🍿',
     'Salatini', 'Pizzette', 'Rustici', 'Bastoncini salati', 'Arachidi tostate 🥜', 'Noccioline',
     'Olive da aperitivo 🫒', 'Wafer', 'Snack al cioccolato 🍫', 'Barrette', 'Barrette proteiche',
     'Barrette di frutta secca', 'Snack salati', 'Snack dolci', 'Savoiardi', 'Pavesini', 'Amaretti',
@@ -332,7 +332,7 @@ const CATALOGO = {
     'Preservativi', 'Lubrificante', 'Ghiaccio istantaneo 🧊', 'Borsa dell\'acqua calda',
   ],
   casa: [
-    'Detersivo per piatti', 'Detersivo piatti a mano', 'Pastiglie lavastoviglie', 'Detersivo lavastoviglie',
+    'Stellina wc', 'Curalavatrice', 'Sturatore', 'Sturalavandini', 'Lavavetri', 'Sottovasi', 'Antighiaccio spray', 'Telo antighiaccio', 'Telo anti ghiaccio', 'Detersivo per piatti', 'Detersivo piatti a mano', 'Pastiglie lavastoviglie', 'Detersivo lavastoviglie',
     'Brillantante', 'Sale per lavastoviglie', 'Pulitore lavastoviglie', 'Detersivo lavatrice',
     'Detersivo liquido lavatrice', 'Detersivo in polvere', 'Capsule lavatrice', 'Detersivo per capi delicati',
     'Detersivo per lana', 'Detersivo a mano', 'Ammorbidente', 'Smacchiatore', 'Sbiancante', 'Additivo igienizzante',

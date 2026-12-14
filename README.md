@@ -7,6 +7,7 @@ Lista della spesa senza pubblicità e senza account. Solo file statici: niente b
 - **Ricerca**: la barra in basso cerca in un catalogo di ~2200 prodotti in 21 reparti: generici più le marche principali dove contano (merendine, snack, bevande, detersivi, cura della persona…) (in [catalogo.js](catalogo.js)) e in quelli che hai già usato. Se il prodotto non c'è, lo aggiungi con il nome che hai scritto e l'app prova a indovinare il reparto. A ricerca vuota trovi i reparti da sfogliare. I prodotti che compri più spesso compaiono per primi nei risultati.
 - **Quantità e misura mentre aggiungi**: scrivi "2 latte", "latte x2", "mozzarella 500 g" o "acqua 6x 1,5 l" e tocca il prodotto. Toccare un risultato lo aggiunge e lo lascia lì con − quantità + (toccalo di nuovo per la nota). "Aggiungi" aggiunge esattamente il testo scritto; la ✕ svuota il campo; "Fine" (a campo vuoto) chiude la ricerca.
 - Il reparto che scegli per un prodotto viene ricordato per le volte successive.
+- **Importa da testo** (menu ⋮ della lista): incolla una lista o scegli un file .txt, un prodotto per riga ("- latte", "2 pane", "[x] uova"). Dopo un titolo come "### spuntato ###" i prodotti arrivano già spuntati; quelli già in lista vengono saltati. Si può annullare.
 - **Conferme** prima di eliminare una lista, svuotarla o togliere i prodotti nel carrello; dopo, si può comunque annullare. Il singolo prodotto si toglie con "Annulla".
 - Il pulsante "condividi" manda la lista (WhatsApp ecc.).
 - Tema **chiaro, scuro o automatico** (segue il telefono): pulsante in alto nella home.

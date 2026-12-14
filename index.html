@@ -309,6 +309,9 @@
   .qta { display: flex; align-items: center; gap: 4px; }
   .qta output { min-width: 40px; text-align: center; font-size: 1.2rem; font-weight: 650; }
   .qta .icona-btn { background: var(--carta); border: 1px solid var(--linea); }
+  textarea.campo { min-height: 9.5em; resize: vertical; line-height: 1.4; }
+  .righe-btn { display: flex; gap: 8px; }
+  .righe-btn .btn { flex: 1; }
   .reparto {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     border-top: 1px solid var(--linea); padding: 12px 4px 0; margin-top: 4px;
@@ -345,6 +348,7 @@
       <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
     </button>
     <input type="file" id="fileBackup" accept=".json,application/json" hidden>
+    <input type="file" id="fileTesto" accept=".txt,.md,text/plain" hidden>
   </header>
   <main id="elencoListe"></main>
   <div class="barra">
@@ -422,7 +426,7 @@
 const CHIAVE = 'lista-spesa-v1';
 const $ = (id) => document.getElementById(id);
 const el = {
-  home: $('home'), tema: $('tema'), menuHome: $('menuHome'), fileBackup: $('fileBackup'), elencoListe: $('elencoListe'), nuovaLista: $('nuovaLista'),
+  home: $('home'), tema: $('tema'), menuHome: $('menuHome'), fileBackup: $('fileBackup'), fileTesto: $('fileTesto'), elencoListe: $('elencoListe'), nuovaLista: $('nuovaLista'),
   vistaLista: $('vistaLista'), indietro: $('indietro'), titolo: $('titolo'), nomeLista: $('nomeLista'),
   conta: $('conta'), condividi: $('condividi'), menu: $('menu'), contenuto: $('contenuto'),
   modulo: $('modulo'), campo: $('campo'), fine: $('fine'), svuotaCampo: $('svuotaCampo'), toast: $('toast'),
@@ -516,21 +520,30 @@ function infoProdotto(testo, storico = stato.storico) {
     const contiene = n.startsWith(p.n + ' ') || n.endsWith(' ' + p.n) || n.includes(' ' + p.n + ' ');
     if (contiene && (!meglio || p.n.length > meglio.n.length)) meglio = p;
   }
-  if (!meglio) {
-    // stessa prima parola; tra questi quello che ha più parole in comune ("detersivo piatti" → per piatti)
-    const parole = n.split(' ');
-    const r = radice(parole[0]);
-    let punti = -1;
-    if (r.length >= 3) {
-      for (const p of PRODOTTI) {
-        if (radice(p.n.split(' ')[0]) !== r) continue;
-        const pt = parole.slice(1).filter((w) => w.length >= 3 && p.n.includes(radice(w))).length;
-        if (pt > punti) { punti = pt; meglio = p; }
-      }
-    }
+  if (meglio) return { cat: meglio.cat, icona: meglio.icona };
+  // Parola per parola (la prima conta di più): vince il reparto che ha più prodotti col punteggio migliore.
+  // "coca zero" → Coca-Cola Zero → Bevande; "stellina wc" → prodotti per il wc → Casa.
+  const radici = n.split(' ').filter((w) => w.length >= 2 && !PAROLE_VUOTE.has(w)).map((w) => (w.length >= 4 ? radice(w) : w));
+  if (!radici.length) return { cat: 'altro', icona: null };
+  let max = 0;
+  const voti = new Map();
+  for (const p of PRODOTTI) {
+    const pw = p.n.split(' ');
+    let pt = 0;
+    radici.forEach((r, i) => { if (pw.some((x) => x.startsWith(r))) pt += i === 0 ? 2 : 1; });
+    if (!pt || pt < max) continue;
+    if (pt > max) { max = pt; voti.clear(); }
+    const v = voti.get(p.cat) || { conta: 0, p };
+    v.conta++;
+    voti.set(p.cat, v);
   }
-  return meglio ? { cat: meglio.cat, icona: meglio.icona } : { cat: 'altro', icona: null };
+  let vince = null;
+  for (const v of voti.values()) if (!vince || v.conta > vince.conta) vince = v;
+  if (!vince) return { cat: 'altro', icona: null };
+  // l'icona del prodotto solo se combacia con tutte le parole, se no quella del reparto
+  return { cat: vince.p.cat, icona: max === radici.length + 1 ? vince.p.icona : null };
 }
+const PAROLE_VUOTE = new Set(['per', 'il', 'lo', 'la', 'le', 'gli', 'di', 'da', 'del', 'della', 'dei', 'con', 'al', 'alla', 'ai', 'e', 'o', 'in', 'a', 'un', 'una', 'tipi', 'tipo']);
 const iconaDi = (x) => x.icona || catInfo(x.cat).icona;
 // Reparto per un testo scritto a mano: se lo conosci o è nel catalogo quello,
 // altrimenti quello del primo risultato della ricerca (es. "Kinder b" → Kinder Bueno → Dolci).
@@ -1000,7 +1013,7 @@ function candidati() {
   return [...m.values()];
 }
 
-function cerca(q) {
+function cerca(q, elenco = candidati()) {
   const punteggio = (n) => {
     if (n === q) return 0;
     if (n.startsWith(q)) return 1;
@@ -1008,7 +1021,7 @@ function cerca(q) {
     if (n.includes(q)) return 3;
     return -1;
   };
-  return candidati()
+  return elenco
     .map((c) => ({ ...c, p: punteggio(c.n) }))
     .filter((c) => c.p >= 0)
     .sort((a, b) => (a.p - b.p) || (b.conta - a.conta) || (a.marca - b.marca)
@@ -1268,6 +1281,7 @@ function menuLista(l) {
   apriFoglio(l.nome, h('ul', { class: 'gruppo' },
     voce('matita', 'Rinomina', () => rinomina(l)),
     voce('condividi', 'Condividi', () => condividi(l), '', !daPrendere),
+    voce('carica', 'Importa da testo', () => importaTesto(l)),
     voce('check', 'Togli i presi', () => rimuoviPresi(l, l.voci.filter((v) => v.preso).length), '', !l.voci.some((v) => v.preso)),
     voce('svuota', 'Svuota lista', () => svuota(l), '', !l.voci.length),
     voce('cestino', 'Elimina lista', () => elimina(l), 'rosso')));
@@ -1459,6 +1473,82 @@ el.fileBackup.addEventListener('change', () => {
   if (file) importaBackup(file);
 });
 applicaTema(temaScelto());
+
+// --- Importa da testo -----------------------------------------------------------
+// Una riga = un prodotto. Accetta elenchi puntati ("- latte", "* pane", "1. uova"),
+// caselle ("[ ] latte", "[x] pane" = già preso) e titoli: dopo un titolo come
+// "### spuntato ###" o "Presi" i prodotti arrivano già spuntati.
+function leggiTesto(testo) {
+  const voci = [];
+  let presi = false;
+  for (let riga of String(testo).split(/\r?\n/)) {
+    riga = riga.trim();
+    if (!riga) continue;
+    if (/^#/.test(riga) || /^[=_*-]{3,}$/.test(riga)) {
+      presi = /spunt|pres[oi]|fatt|carrello|comprat/i.test(riga);
+      continue;
+    }
+    let preso = presi;
+    riga = riga.replace(/^(?:[-*•+–]|\d+[.)])\s*/, '');
+    const casella = riga.match(/^\[([ xX✓✔]?)\]\s*/);
+    if (casella) { preso = !!casella[1].trim(); riga = riga.slice(casella[0].length); }
+    if (/^[✓✔☑]\s*/.test(riga)) { preso = true; riga = riga.replace(/^[✓✔☑]\s*/, ''); }
+    const a = analizza(riga);
+    const nome = pulisci(a.nome).slice(0, 80);
+    if (nome) voci.push({ nome, qta: a.qta, nota: a.nota, preso });
+  }
+  return voci;
+}
+
+function importaTesto(l) {
+  const area = h('textarea', {
+    class: 'campo', rows: '8', 'aria-label': 'Testo da importare',
+    placeholder: 'Incolla qui la tua lista, un prodotto per riga:\n- latte\n- 2 pane\n- mozzarella 500 g',
+  });
+  const importa = h('button', { type: 'button', class: 'btn primario', onclick: () => aggiungiDaTesto(l, area.value) },
+    h('span', { html: I.check }), 'Importa');
+  apriFoglio('Importa in "' + l.nome + '"',
+    h('p', { class: 'etichetta' }, 'Un prodotto per riga. Dopo un titolo come "### spuntato ###" arrivano già spuntati.'),
+    area,
+    h('div', { class: 'righe-btn' },
+      h('button', { type: 'button', class: 'btn', onclick: () => el.fileTesto.click() }, h('span', { html: I.carica }), 'Da file .txt'),
+      importa));
+}
+el.fileTesto.addEventListener('change', async () => {
+  const file = el.fileTesto.files[0];
+  el.fileTesto.value = '';
+  const l = trovaLista(ui.listaId);
+  if (!file || !l) return;
+  try { aggiungiDaTesto(l, await file.text()); } catch { mostraToast('Non riesco a leggere il file', null, 'errore'); }
+});
+
+function aggiungiDaTesto(l, testo) {
+  const lette = leggiTesto(testo);
+  if (!lette.length) { mostraToast('Nessun prodotto trovato nel testo', null, 'info'); return; }
+  const presenti = new Set(l.voci.map((v) => norma(v.testo)));
+  const elenco = candidati();
+  const nuove = [];
+  for (const r of lette) {
+    const esatto = PER_NOME.get(norma(r.nome));
+    const testoV = esatto ? esatto.nome : r.nome[0].toLocaleUpperCase('it') + r.nome.slice(1);
+    const n = norma(testoV);
+    if (presenti.has(n)) continue;
+    presenti.add(n);
+    const info = esatto || infoProposta(testoV, cerca(n, elenco)[0] || null);
+    nuove.push({
+      id: nuovoId(), testo: testoV, cat: info.cat, icona: info.icona || null,
+      qta: r.qta, nota: r.nota, preso: r.preso, presoIl: r.preso ? Date.now() : undefined,
+    });
+  }
+  if (el.foglio.open) chiudiFoglio();
+  if (!nuove.length) { mostraToast('Erano già tutti nella lista', null, 'info'); return; }
+  const giaPresi = nuove.filter((v) => v.preso).length;
+  conAnnulla(`${plurale(nuove.length, 'prodotto importato', 'prodotti importati')}`
+    + (giaPresi ? ` (${giaPresi} già spuntati)` : ''), () => {
+    l.voci.push(...nuove);
+    for (const v of nuove) ricorda(v);
+  });
+}
 
 // --- Eventi ------------------------------------------------------------------
 el.nuovaLista.addEventListener('click', nuovaLista);
