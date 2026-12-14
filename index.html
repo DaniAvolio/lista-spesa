@@ -213,6 +213,16 @@
   .cat.scelta { border-color: var(--verde); background: var(--verde-chiaro); font-weight: 650; }
 
   /* Barra in basso */
+  .barra { position: relative; }
+  .in-alto {
+    position: absolute; right: 16px; bottom: calc(100% + 14px); z-index: 2; width: 46px; height: 46px;
+    border-radius: 50%; border: 1px solid var(--linea); background: var(--carta); color: var(--verde);
+    display: grid; place-items: center; box-shadow: 0 6px 18px var(--ombra);
+    opacity: 0; scale: 0.6; pointer-events: none; transition: opacity 0.2s, scale 0.2s;
+  }
+  .in-alto.visibile { opacity: 1; scale: 1; pointer-events: auto; }
+  .in-alto:active { scale: 0.92; }
+  .in-alto svg { width: 22px; height: 22px; stroke-width: 2.5; }
   .barra {
     background: var(--carta); border-top: 1px solid var(--linea);
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
@@ -378,6 +388,9 @@
   </header>
   <main id="contenuto" aria-live="polite"></main>
   <div class="barra">
+    <button class="in-alto" id="inAlto" type="button" aria-label="Torna in alto" title="Torna in alto" tabindex="-1">
+      <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+    </button>
     <form id="modulo" autocomplete="off">
       <div class="cerca-box">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -427,7 +440,7 @@ const CHIAVE = 'lista-spesa-v1';
 const $ = (id) => document.getElementById(id);
 const el = {
   home: $('home'), tema: $('tema'), menuHome: $('menuHome'), fileBackup: $('fileBackup'), fileTesto: $('fileTesto'), elencoListe: $('elencoListe'), nuovaLista: $('nuovaLista'),
-  vistaLista: $('vistaLista'), indietro: $('indietro'), titolo: $('titolo'), nomeLista: $('nomeLista'),
+  vistaLista: $('vistaLista'), inAlto: $('inAlto'), indietro: $('indietro'), titolo: $('titolo'), nomeLista: $('nomeLista'),
   conta: $('conta'), condividi: $('condividi'), menu: $('menu'), contenuto: $('contenuto'),
   modulo: $('modulo'), campo: $('campo'), fine: $('fine'), svuotaCampo: $('svuotaCampo'), toast: $('toast'),
   dialogo: $('dialogo'), dForm: $('dialogoForm'), dTitolo: $('dialogoTitolo'), dTesto: $('dialogoTesto'),
@@ -1547,6 +1560,17 @@ function aggiungiDaTesto(l, testo) {
     for (const v of nuove) ricorda(v);
   });
 }
+
+// Pulsante "torna in alto": compare dopo circa una schermata di scorrimento.
+function aggiornaInAlto() {
+  const su = el.contenuto.scrollTop > el.contenuto.clientHeight * 0.8;
+  el.inAlto.classList.toggle('visibile', su);
+  el.inAlto.tabIndex = su ? 0 : -1;
+}
+el.contenuto.addEventListener('scroll', aggiornaInAlto, { passive: true });
+el.inAlto.addEventListener('click', () => {
+  el.contenuto.scrollTo({ top: 0, behavior: movimentoRidotto.matches ? 'auto' : 'smooth' });
+});
 
 // --- Eventi ------------------------------------------------------------------
 el.nuovaLista.addEventListener('click', nuovaLista);
