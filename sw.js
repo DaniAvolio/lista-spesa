@@ -2,7 +2,7 @@
 // Quando cambia VERSIONE, il nuovo service worker scarica i file freschi e la pagina
 // si ricarica da sola (vedi "controllerchange" in index.html).
 // Cambia VERSIONE a ogni pubblicazione, e aggiungi qui i file nuovi.
-const VERSIONE = 'spesa-v24';
+const VERSIONE = 'spesa-v25';
 const FILE = [
   './', './index.html', './catalogo.js', './manifest.webmanifest', './icona.svg',
   './icona-192.png', './icona-512.png', './apple-touch-icon.png',

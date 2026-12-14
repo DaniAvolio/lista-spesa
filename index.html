@@ -515,6 +515,7 @@ function infoProdotto(testo, storico = stato.storico) {
   if (s?.cat) return { cat: s.cat, icona: s.icona || null };
   const esatto = PER_NOME.get(n);
   if (esatto) return { cat: esatto.cat, icona: esatto.icona };
+  if (SURGELATO.test(n)) return { cat: 'surgelati', icona: null };
   let meglio = null;
   for (const p of PRODOTTI) {
     const contiene = n.startsWith(p.n + ' ') || n.endsWith(' ' + p.n) || n.includes(' ' + p.n + ' ');
@@ -543,13 +544,14 @@ function infoProdotto(testo, storico = stato.storico) {
   // l'icona del prodotto solo se combacia con tutte le parole, se no quella del reparto
   return { cat: vince.p.cat, icona: max === radici.length + 1 ? vince.p.icona : null };
 }
+const SURGELATO = /(^| )surgelat/;
 const PAROLE_VUOTE = new Set(['per', 'il', 'lo', 'la', 'le', 'gli', 'di', 'da', 'del', 'della', 'dei', 'con', 'al', 'alla', 'ai', 'e', 'o', 'in', 'a', 'un', 'una', 'tipi', 'tipo']);
 const iconaDi = (x) => x.icona || catInfo(x.cat).icona;
 // Reparto per un testo scritto a mano: se lo conosci o è nel catalogo quello,
 // altrimenti quello del primo risultato della ricerca (es. "Kinder b" → Kinder Bueno → Dolci).
 function infoProposta(testo, primo) {
   const n = norma(testo);
-  if (stato.storico[n]?.cat || PER_NOME.has(n)) return infoProdotto(testo);
+  if (stato.storico[n]?.cat || PER_NOME.has(n) || SURGELATO.test(n)) return infoProdotto(testo);
   primo ??= cerca(n)[0];
   return primo ? { cat: primo.cat, icona: primo.icona || null } : infoProdotto(testo);
 }
@@ -1475,27 +1477,17 @@ el.fileBackup.addEventListener('change', () => {
 applicaTema(temaScelto());
 
 // --- Importa da testo -----------------------------------------------------------
-// Una riga = un prodotto. Accetta elenchi puntati ("- latte", "* pane", "1. uova"),
-// caselle ("[ ] latte", "[x] pane" = già preso) e titoli: dopo un titolo come
-// "### spuntato ###" o "Presi" i prodotti arrivano già spuntati.
+// Una riga = un prodotto, tutti da prendere. Puntini, numeri e caselle a inizio riga
+// ("- latte", "* pane", "1. uova", "[x] sale") vengono tolti; le righe con # sono titoli e si saltano.
 function leggiTesto(testo) {
   const voci = [];
-  let presi = false;
   for (let riga of String(testo).split(/\r?\n/)) {
     riga = riga.trim();
-    if (!riga) continue;
-    if (/^#/.test(riga) || /^[=_*-]{3,}$/.test(riga)) {
-      presi = /spunt|pres[oi]|fatt|carrello|comprat/i.test(riga);
-      continue;
-    }
-    let preso = presi;
-    riga = riga.replace(/^(?:[-*•+–]|\d+[.)])\s*/, '');
-    const casella = riga.match(/^\[([ xX✓✔]?)\]\s*/);
-    if (casella) { preso = !!casella[1].trim(); riga = riga.slice(casella[0].length); }
-    if (/^[✓✔☑]\s*/.test(riga)) { preso = true; riga = riga.replace(/^[✓✔☑]\s*/, ''); }
+    if (!riga || /^#/.test(riga) || /^[=_*-]{3,}$/.test(riga)) continue;
+    riga = riga.replace(/^(?:[-*•+–]|\d+[.)])\s*/, '').replace(/^\[[ xX✓✔]?\]\s*/, '').replace(/^[✓✔☑]\s*/, '');
     const a = analizza(riga);
     const nome = pulisci(a.nome).slice(0, 80);
-    if (nome) voci.push({ nome, qta: a.qta, nota: a.nota, preso });
+    if (nome) voci.push({ nome, qta: a.qta, nota: a.nota });
   }
   return voci;
 }
@@ -1508,7 +1500,7 @@ function importaTesto(l) {
   const importa = h('button', { type: 'button', class: 'btn primario', onclick: () => aggiungiDaTesto(l, area.value) },
     h('span', { html: I.check }), 'Importa');
   apriFoglio('Importa in "' + l.nome + '"',
-    h('p', { class: 'etichetta' }, 'Un prodotto per riga. Dopo un titolo come "### spuntato ###" arrivano già spuntati.'),
+    h('p', { class: 'etichetta' }, 'Un prodotto per riga, anche con i puntini davanti (- latte). Arrivano tutti da prendere.'),
     area,
     h('div', { class: 'righe-btn' },
       h('button', { type: 'button', class: 'btn', onclick: () => el.fileTesto.click() }, h('span', { html: I.carica }), 'Da file .txt'),
@@ -1525,26 +1517,32 @@ el.fileTesto.addEventListener('change', async () => {
 function aggiungiDaTesto(l, testo) {
   const lette = leggiTesto(testo);
   if (!lette.length) { mostraToast('Nessun prodotto trovato nel testo', null, 'info'); return; }
-  const presenti = new Set(l.voci.map((v) => norma(v.testo)));
+  const presenti = new Map(l.voci.map((v) => [norma(v.testo), v]));
+  const rimessi = new Set();
   const elenco = candidati();
   const nuove = [];
   for (const r of lette) {
     const esatto = PER_NOME.get(norma(r.nome));
     const testoV = esatto ? esatto.nome : r.nome[0].toLocaleUpperCase('it') + r.nome.slice(1);
     const n = norma(testoV);
-    if (presenti.has(n)) continue;
-    presenti.add(n);
+    if (presenti.has(n)) {
+      // già in lista: se era spuntato torna da prendere
+      if (presenti.get(n)?.preso) rimessi.add(presenti.get(n).id);
+      continue;
+    }
+    presenti.set(n, null);
     const info = esatto || infoProposta(testoV, cerca(n, elenco)[0] || null);
     nuove.push({
       id: nuovoId(), testo: testoV, cat: info.cat, icona: info.icona || null,
-      qta: r.qta, nota: r.nota, preso: r.preso, presoIl: r.preso ? Date.now() : undefined,
+      qta: r.qta, nota: r.nota, preso: false,
     });
   }
   if (el.foglio.open) chiudiFoglio();
-  if (!nuove.length) { mostraToast('Erano già tutti nella lista', null, 'info'); return; }
-  const giaPresi = nuove.filter((v) => v.preso).length;
-  conAnnulla(`${plurale(nuove.length, 'prodotto importato', 'prodotti importati')}`
-    + (giaPresi ? ` (${giaPresi} già spuntati)` : ''), () => {
+  if (!nuove.length && !rimessi.size) { mostraToast('Erano già tutti nella lista', null, 'info'); return; }
+  const parti = [nuove.length && plurale(nuove.length, 'prodotto importato', 'prodotti importati'),
+    rimessi.size && plurale(rimessi.size, 'rimesso da prendere', 'rimessi da prendere')].filter(Boolean);
+  conAnnulla(parti.join(', '), () => {
+    for (const v of l.voci) if (rimessi.has(v.id)) v.preso = false;
     l.voci.push(...nuove);
     for (const v of nuove) ricorda(v);
   });

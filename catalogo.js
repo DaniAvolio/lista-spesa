@@ -264,7 +264,7 @@ const CATALOGO = {
     'Merluzzo surgelato 🐟', 'Salmone surgelato 🐟', 'Pesce impanato 🐟', 'Frutti di mare surgelati 🦐',
     'Gamberi surgelati 🦐', 'Calamari surgelati 🦑', 'Seppie surgelate 🦑', 'Polpo surgelato 🐙',
     'Cozze surgelate', 'Vongole surgelate', 'Fritto misto surgelato 🦐', 'Verdure surgelate',
-    'Verdure grigliate surgelate', 'Spinaci surgelati', 'Piselli surgelati', 'Fagiolini surgelati',
+    'Verdure grigliate surgelate', 'Spinaci surgelati', 'Piselli surgelati', 'Piselli 🫛', 'Cornetti surgelati 🥐', 'Fagiolini surgelati',
     'Broccoli surgelati 🥦', 'Cavolfiore surgelato', 'Carote surgelate 🥕', 'Mais surgelato 🌽',
     'Minestrone surgelato', 'Zuppa surgelata 🥣', 'Funghi surgelati 🍄', 'Carciofi surgelati',
     'Patatine surgelate 🍟', 'Patate al forno surgelate 🥔', 'Crocchette surgelate', 'Cotolette surgelate',
