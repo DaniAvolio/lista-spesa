@@ -356,7 +356,7 @@ const CATALOGO = {
     'Lucido per scarpe 👞', 'Lacci per scarpe 👟', 'Sale per disgelo', 'Batterie per telecomando 🔋',
   ],
   animali: [
-    'Cibo per cani 🐶', 'Cibo umido per cani 🐶', 'Crocchette per cani 🐶', 'Cibo per gatti 🐱',
+    'Cibo per cani 🐶', 'Cibo umido per cani 🐶', 'Crocchette per cani 🐶', 'Croccantini per cani 🐶', 'Croccantini per gatti 🐱', 'Croccantini cane 🐶', 'Croccantini gatto 🐱', 'Cibo per gatti 🐱',
     'Cibo umido per gatti 🐱', 'Crocchette per gatti 🐱', 'Crocchette 🐾', 'Scatolette per gatti 🐱',
     'Scatolette per cani 🐶', 'Bustine per gatti 🐱', 'Snack per cani 🐶', 'Snack per gatti 🐱', 'Ossa per cani 🦴',
     'Lettiera 🐱', 'Lettiera agglomerante 🐱', 'Sacchetti per cani 🐶', 'Traversine per cani 🐶', 'Antiparassitario 🐾',

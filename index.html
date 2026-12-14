@@ -189,6 +189,26 @@
   }
   .sezione:first-child { margin-top: 8px; }
   .sezione.completa { opacity: 0.6; }
+  /* Chip dei reparti in cima alla lista: restano attaccati in alto mentre scorri */
+  .chip-bar {
+    position: sticky; top: -4px; z-index: 3; margin: 0 -12px; padding: 8px 12px; /* -4px = padding di main */
+    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    background: var(--fondo); border-bottom: 1px solid transparent; transition: border-color 0.2s;
+  }
+  .chip-bar::-webkit-scrollbar { display: none; }
+  .chip-bar.staccata { border-bottom-color: var(--linea); }
+  .chip-bar + * { margin-top: 6px; }
+  .chip {
+    flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px;
+    border-radius: 999px; border: 1px solid var(--linea); background: var(--carta); color: var(--testo);
+    font-size: 0.9rem; font-weight: 600; white-space: nowrap; transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .chip .n { color: var(--tenue); font-weight: 700; font-size: 0.82rem; }
+  .chip.completa { color: var(--tenue); }
+  .chip.completa .n { color: var(--verde); }
+  .chip.attiva { background: var(--verde); border-color: var(--verde); color: var(--su-verde); }
+  .chip.attiva .n { color: var(--su-verde); }
+  .chip:active { scale: 0.95; }
   .sezione .fatto { color: var(--verde); }
   .vuota.compatta { padding: 18px 24px 4px; }
   .piede-presi {
@@ -918,14 +938,23 @@ function disegnaVoci(l) {
     parti.push(h('div', { class: 'vuota compatta', 'data-k': 'tutto' }, h('strong', {}, 'Hai preso tutto 🎉')));
   }
 
+  const chip = [];
   for (const [id] of CATEGORIE) {
     const voci = l.voci.filter((v) => catInfo(v.cat).id === id);
     if (!voci.length) continue;
+    {
+      const c = catInfo(id);
+      const mancano = voci.filter((v) => !v.preso).length;
+      chip.push(h('button', {
+        type: 'button', class: 'chip' + (mancano ? '' : ' completa'), 'data-cat': id,
+        'aria-label': `Vai a ${c.nome}`, onclick: () => vaiAReparto(id),
+      }, h('span', { 'aria-hidden': 'true' }, c.icona), c.nome, h('span', { class: 'n' }, mancano ? String(mancano) : '✓')));
+    }
     const c = catInfo(id);
     const mancano = voci.filter((v) => !v.preso);
     const ordinate = [...mancano, ...voci.filter((v) => v.preso).sort((a, b) => (a.presoIl || 0) - (b.presoIl || 0))];
     parti.push(
-      h('div', { class: 'sezione' + (mancano.length ? '' : ' completa'), 'data-k': 's:' + id },
+      h('div', { class: 'sezione' + (mancano.length ? '' : ' completa'), 'data-k': 's:' + id, 'data-sez': id },
         h('span', {}, `${c.icona}  ${c.nome}`),
         mancano.length ? h('span', {}, String(mancano.length)) : h('span', { class: 'fatto', 'aria-label': 'Preso tutto' }, '✓')),
       h('ul', { class: 'gruppo', 'data-k': 'g:' + id }, ordinate.map((v) => rigaVoce(l, v))));
@@ -936,9 +965,15 @@ function disegnaVoci(l) {
       h('span', {}, `🛒  ${plurale(presi, 'nel carrello', 'nel carrello')}`),
       h('button', { type: 'button', class: 'link', onclick: () => rimuoviPresi(l, presi) }, 'Togli i presi')));
   }
+  // i chip servono quando ci sono almeno due reparti
+  if (chip.length >= 2) parti.unshift(h('nav', { class: 'chip-bar', 'aria-label': 'Reparti' }, chip));
   const stessa = el.contenuto.dataset.vista === 'lista:' + l.id;
   const prima = stessa ? posizioni() : null;
+  const scorriChip = stessa ? el.contenuto.querySelector('.chip-bar')?.scrollLeft : 0;
   el.contenuto.replaceChildren(...parti);
+  const barra = el.contenuto.querySelector('.chip-bar');
+  if (barra && scorriChip) barra.scrollLeft = scorriChip;
+  aggiornaChip(false); // dopo un ridisegno la fila dei chip resta dov'era
   el.contenuto.dataset.vista = 'lista:' + l.id;
   scivola(prima);
 }
@@ -1567,7 +1602,40 @@ function aggiornaInAlto() {
   el.inAlto.classList.toggle('visibile', su);
   el.inAlto.tabIndex = su ? 0 : -1;
 }
-el.contenuto.addEventListener('scroll', aggiornaInAlto, { passive: true });
+el.contenuto.addEventListener('scroll', () => { aggiornaInAlto(); aggiornaChip(); }, { passive: true });
+
+// Porta il reparto subito sotto i chip.
+function vaiAReparto(id) {
+  const sez = el.contenuto.querySelector(`[data-sez="${id}"]`);
+  if (!sez) return;
+  const barra = el.contenuto.querySelector('.chip-bar');
+  const top = sez.getBoundingClientRect().top - el.contenuto.getBoundingClientRect().top + el.contenuto.scrollTop
+    - (barra?.offsetHeight || 0) - 4;
+  el.contenuto.scrollTo({ top: Math.max(0, top), behavior: movimentoRidotto.matches ? 'auto' : 'smooth' });
+}
+// Evidenzia il chip del reparto che stai guardando e lo tiene visibile nella fila.
+function aggiornaChip(segui = true) {
+  const barra = el.contenuto.querySelector('.chip-bar');
+  if (!barra) return;
+  const limite = barra.getBoundingClientRect().bottom + 12;
+  let attivo = null;
+  for (const sez of el.contenuto.querySelectorAll('[data-sez]')) {
+    if (sez.getBoundingClientRect().top <= limite) attivo = sez.dataset.sez;
+    else break;
+  }
+  // in fondo alla lista vale l'ultimo reparto
+  const c = el.contenuto;
+  if (c.scrollTop > 0 && c.scrollTop + c.clientHeight >= c.scrollHeight - 2) attivo = [...c.querySelectorAll('[data-sez]')].at(-1)?.dataset.sez;
+  barra.classList.toggle('staccata', c.scrollTop > 4);
+  for (const ch of barra.children) {
+    const on = ch.dataset.cat === attivo;
+    if (segui && on && !ch.classList.contains('attiva')) {
+      const b = barra.getBoundingClientRect(), r = ch.getBoundingClientRect();
+      if (r.left < b.left || r.right > b.right) barra.scrollTo({ left: barra.scrollLeft + r.left - b.left - 12, behavior: 'smooth' });
+    }
+    ch.classList.toggle('attiva', on);
+  }
+}
 el.inAlto.addEventListener('click', () => {
   el.contenuto.scrollTo({ top: 0, behavior: movimentoRidotto.matches ? 'auto' : 'smooth' });
 });
