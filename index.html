@@ -188,6 +188,17 @@
     margin: 20px 4px 6px; font-size: 0.9rem; font-weight: 650; color: var(--tenue);
   }
   .sezione:first-child { margin-top: 8px; }
+  /* Riga "nel carrello": apre e chiude i prodotti già presi del reparto */
+  .carrello-btn {
+    flex: 1; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 6px 14px 6px 18px;
+    border: 0; background: none; text-align: left; font-size: 0.92rem; color: var(--tenue);
+  }
+  .carrello-btn:active { background: var(--fondo); }
+  .carrello .emoji { width: 24px; font-size: 1.1rem; opacity: 0.7; }
+  .carrello .freccia { flex: none; display: grid; transition: rotate 0.2s; }
+  .carrello .freccia svg { width: 20px; height: 20px; }
+  .carrello.aperto .freccia { rotate: 180deg; }
+  .carrello.pop .emoji { animation: spunta-pop 0.38s cubic-bezier(0.3, 1.7, 0.5, 1); }
   .sezione.completa { opacity: 0.6; }
   /* Chip dei reparti in cima alla lista: restano attaccati in alto mentre scorri */
   .chip-bar {
@@ -487,6 +498,7 @@ const I = {
   puntini: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>',
   puntiniV: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>',
   sinistra: '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
+  giu: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
   matita: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>',
   cestino: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>',
   svuota: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6M15 15l5 5M20 15l-5 5"/></svg>',
@@ -630,7 +642,7 @@ function salva() {
 }
 
 let stato = carica();
-const ui = { listaId: null, cerca: false, query: '', filtroCat: null };
+const ui = { listaId: null, cerca: false, query: '', filtroCat: null, aperti: new Set() }; // aperti = reparti col carrello aperto
 const trovaLista = (id) => stato.liste.find((l) => l.id === id);
 
 function ricorda(v) {
@@ -805,6 +817,7 @@ function route() {
   const vecchiaLista = ui.listaId;
   if (!r.listaId && location.hash && location.hash !== '#/') history.replaceState(history.state, '', '#/');
   const altraVista = r.listaId !== ui.listaId || r.cerca !== ui.cerca || r.filtroCat !== ui.filtroCat;
+  if (r.listaId !== vecchiaLista) ui.aperti.clear(); // altra lista: carrelli di nuovo chiusi
   ui.listaId = r.listaId;
   ui.cerca = r.cerca;
   ui.filtroCat = r.filtroCat;
@@ -955,12 +968,24 @@ function disegnaVoci(l) {
     }
     const c = catInfo(id);
     const mancano = voci.filter((v) => !v.preso);
-    const ordinate = [...mancano, ...voci.filter((v) => v.preso).sort((a, b) => (a.presoIl || 0) - (b.presoIl || 0))];
+    const presiQui = voci.filter((v) => v.preso).sort((a, b) => (a.presoIl || 0) - (b.presoIl || 0));
+    // i presi stanno chiusi sotto una riga "nel carrello" che si apre al tocco
+    const aperto = ui.aperti.has(id);
+    const carrello = presiQui.length && h('li', {
+      class: 'riga carrello' + (aperto ? ' aperto' : '') + (presiQui.some((v) => v.id === ui.appena) ? ' pop' : ''), 'data-k': 'c:' + id,
+    }, h('button', {
+      type: 'button', class: 'carrello-btn', 'aria-expanded': String(aperto),
+      onclick: () => { if (aperto) ui.aperti.delete(id); else ui.aperti.add(id); disegna(); },
+    },
+    h('span', { class: 'emoji', 'aria-hidden': 'true' }, '🛒'),
+    h('span', { class: 'testi' }, plurale(presiQui.length, 'nel carrello', 'nel carrello')),
+    h('span', { class: 'freccia', 'aria-hidden': 'true', html: I.giu })));
+    const ordinate = [...mancano.map((v) => rigaVoce(l, v)), carrello, ...(aperto ? presiQui.map((v) => rigaVoce(l, v)) : [])].filter(Boolean);
     parti.push(
       h('div', { class: 'sezione' + (mancano.length ? '' : ' completa'), 'data-k': 's:' + id, 'data-sez': id },
         h('span', {}, `${c.icona}  ${c.nome}`),
         mancano.length ? h('span', {}, String(mancano.length)) : h('span', { class: 'fatto', 'aria-label': 'Preso tutto' }, '✓')),
-      h('ul', { class: 'gruppo', 'data-k': 'g:' + id }, ordinate.map((v) => rigaVoce(l, v))));
+      h('ul', { class: 'gruppo', 'data-k': 'g:' + id }, ordinate));
   }
 
   if (presi) {
