@@ -216,7 +216,7 @@
     border-radius: 999px; border: 1px solid var(--linea); background: var(--carta); color: var(--testo);
     font-size: 0.9rem; font-weight: 600; white-space: nowrap; transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   }
-  .chip .n { color: var(--tenue); font-weight: 700; font-size: 0.82rem; }
+  .chip .n { display: inline-block; color: var(--tenue); font-weight: 700; font-size: 0.82rem; }
   .chip.completa { color: var(--tenue); }
   .chip.completa .n { color: var(--verde); }
   .chip.attiva { background: var(--verde); border-color: var(--verde); color: var(--su-verde); }
@@ -898,6 +898,31 @@ function posizioni() {
   }
   return m;
 }
+// Lo stesso per i chip in cima, che si spostano anche di lato; il numero che cambia fa un salto.
+function posizioniChip() {
+  const m = new Map();
+  for (const c of el.contenuto.querySelectorAll('.chip')) {
+    const r = c.getBoundingClientRect();
+    m.set(c.dataset.cat, { x: r.left, y: r.top, n: c.querySelector('.n').textContent });
+  }
+  return m;
+}
+function scivolaChip(prima) {
+  if (!prima?.size) return;
+  for (const c of el.contenuto.querySelectorAll('.chip')) {
+    const p = prima.get(c.dataset.cat);
+    if (!p) { anima(c, [{ opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1 }], { duration: 250, easing: 'ease-out' }); continue; }
+    const r = c.getBoundingClientRect();
+    const dx = p.x - r.left, dy = p.y - r.top;
+    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+      anima(c, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+        { duration: 340, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    }
+    if (p.n !== c.querySelector('.n').textContent) {
+      anima(c.querySelector('.n'), [{ scale: 0.4 }, { scale: 1 }], { duration: 380, easing: 'cubic-bezier(0.3, 1.7, 0.5, 1)' });
+    }
+  }
+}
 function scivola(prima) {
   if (!prima?.size) return;
   const ora = posizioni();
@@ -1012,6 +1037,7 @@ function disegnaVoci(l) {
   const stessa = el.contenuto.dataset.vista === 'lista:' + l.id;
   const prima = stessa ? posizioni() : null;
   const scorriChip = stessa ? el.contenuto.querySelector('.chip-bar')?.scrollLeft : 0;
+  const primaChip = stessa ? posizioniChip() : null;
   el.contenuto.replaceChildren(...parti);
   // la riga da seguire resta allo stesso punto dello schermo: scorre la lista, non lei
   const seguita = prima && ui.segui && el.contenuto.querySelector(`[data-k="v:${ui.segui}"]`);
@@ -1019,6 +1045,7 @@ function disegnaVoci(l) {
   const barra = el.contenuto.querySelector('.chip-bar');
   if (barra && scorriChip) barra.scrollLeft = scorriChip;
   aggiornaChip(false); // dopo un ridisegno la fila dei chip resta dov'era
+  scivolaChip(primaChip);
   el.contenuto.dataset.vista = 'lista:' + l.id;
   scivola(prima);
 }
