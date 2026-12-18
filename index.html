@@ -714,6 +714,10 @@ function togli(l, v, conToast = true) {
 }
 
 function inverti(l, v) {
+  // se rimetti da prendere un prodotto di un reparto finito, il reparto torna su: la vista lo segue
+  const cat = catInfo(v.cat).id;
+  const finito = !l.voci.some((x) => !x.preso && catInfo(x.cat).id === cat);
+  ui.segui = v.preso && finito ? v.id : null;
   v.preso = !v.preso;
   v.presoIl = Date.now();
   ui.appena = v.id;
@@ -870,6 +874,7 @@ function disegna() {
   if (ui.cerca) disegnaRisultati(l);
   else disegnaVoci(l);
   ui.appena = null;
+  ui.segui = null;
 }
 
 // --- Animazioni --------------------------------------------------------------
@@ -1008,6 +1013,9 @@ function disegnaVoci(l) {
   const prima = stessa ? posizioni() : null;
   const scorriChip = stessa ? el.contenuto.querySelector('.chip-bar')?.scrollLeft : 0;
   el.contenuto.replaceChildren(...parti);
+  // la riga da seguire resta allo stesso punto dello schermo: scorre la lista, non lei
+  const seguita = prima && ui.segui && el.contenuto.querySelector(`[data-k="v:${ui.segui}"]`);
+  if (seguita && prima.has('v:' + ui.segui)) el.contenuto.scrollTop += seguita.getBoundingClientRect().top - prima.get('v:' + ui.segui).t;
   const barra = el.contenuto.querySelector('.chip-bar');
   if (barra && scorriChip) barra.scrollLeft = scorriChip;
   aggiornaChip(false); // dopo un ridisegno la fila dei chip resta dov'era
