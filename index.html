@@ -955,7 +955,10 @@ function disegnaVoci(l) {
   }
 
   const chip = [];
-  for (const [id] of CATEGORIE) {
+  // prima i reparti con qualcosa da prendere, poi quelli già tutti nel carrello (stesso ordine del catalogo)
+  const finito = (id) => !l.voci.some((v) => !v.preso && catInfo(v.cat).id === id);
+  const reparti = [...CATEGORIE].sort(([a], [b]) => finito(a) - finito(b));
+  for (const [id] of reparti) {
     const voci = l.voci.filter((v) => catInfo(v.cat).id === id);
     if (!voci.length) continue;
     {
