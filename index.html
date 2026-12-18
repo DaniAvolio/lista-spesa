@@ -1041,10 +1041,16 @@ function disegnaVoci(l) {
   el.contenuto.replaceChildren(...parti);
   // la riga da seguire resta allo stesso punto dello schermo: scorre la lista, non lei
   const seguita = prima && ui.segui && el.contenuto.querySelector(`[data-k="v:${ui.segui}"]`);
-  if (seguita && prima.has('v:' + ui.segui)) el.contenuto.scrollTop += seguita.getBoundingClientRect().top - prima.get('v:' + ui.segui).t;
+  if (seguita && prima.has('v:' + ui.segui)) {
+    el.contenuto.scrollTop += seguita.getBoundingClientRect().top - prima.get('v:' + ui.segui).t;
+    // finita la scivolata, il reparto sale sotto i chip e il suo chip si accende
+    const cat = seguita.closest('[data-k^="g:"]').dataset.k.slice(2);
+    setTimeout(() => { vaiAReparto(cat); aggiornaChip(); }, movimentoRidotto.matches ? 0 : 360);
+  }
   const barra = el.contenuto.querySelector('.chip-bar');
   if (barra && scorriChip) barra.scrollLeft = scorriChip;
   aggiornaChip(false); // dopo un ridisegno la fila dei chip resta dov'era
+  setTimeout(() => aggiornaChip(false), 360); // e di nuovo a scivolata finita, con le posizioni vere
   scivolaChip(primaChip);
   el.contenuto.dataset.vista = 'lista:' + l.id;
   scivola(prima);
